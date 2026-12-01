@@ -262,6 +262,10 @@ button:hover{border-color:#555b70}
 .awbtns{justify-content:center;margin-top:16px;gap:12px}.awhint{margin:12px auto 0;max-width:400px;color:#c9cdd8;font-size:14px;line-height:1.5}.awhint:empty{display:none}.awhint .sharecap{margin-top:8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){.awcard{opacity:1;transform:none}#award.ready .awcard,#award.ready .awshine{animation:none}}
+.tree{position:relative}#tree{cursor:grab;-webkit-user-select:none;user-select:none}.tree.panning #tree{cursor:grabbing}
+.zoomctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
+.zoomctl button{width:40px;height:40px;min-height:0;padding:0;display:grid;place-items:center;border-radius:12px;font:700 20px "Chakra Petch",sans-serif;background:#12141dcc;color:#eef0f6;border:1px solid #2a2d38;backdrop-filter:blur(4px)}
+.zoomctl button:hover{color:#ffd21f;border-color:#ffd21f}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
 .slot{display:grid;justify-items:center;text-align:center;gap:4px;padding:14px 8px;border:1px dashed var(--line);border-radius:14px;opacity:.7}
 .slot.got{opacity:1;border-style:solid;border-color:rgba(255,210,31,.45);background:rgba(255,210,31,.05)}
@@ -1045,7 +1049,7 @@ function showHelp(){let m=document.getElementById('help');if(!m){m=document.crea
 document.querySelectorAll('.infobtn').forEach(b=>b.onclick=()=>{const m=document.getElementById(b.getAttribute('aria-controls')),o=!m.classList.contains('open');m.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
 
 /* ---- Installed app: offline + auto-update (only on the real site, not inside Claude) ---- */
-const APP_VERSION='2026.12.01b';
+const APP_VERSION='2026.12.01c';
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname)){
   navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
@@ -1076,6 +1080,37 @@ function showAward(cid){awardOpen('badge',cid)}
 /* ---- Tap any crest (rank card, header, path steps, centre of the tree) to replay its animation ---- */
 document.addEventListener('click',e=>{const sv=e.target.closest&&e.target.closest('svg');if(!sv||!sv.querySelector('.mo,.egg')||sv.closest('.cls'))return;
   const host=sv.parentElement;host.classList.remove('motion');void host.getBoundingClientRect();host.classList.add('motion');clearTimeout(host._mt);host._mt=setTimeout(()=>host.classList.remove('motion'),3200)});
+
+/* ---- Free pan & zoom on the tree: drag to move, pinch / scroll wheel / +− buttons to zoom, ⌖ to recentre.
+        The view is never saved, so the tree opens centred every time the app is reopened. ---- */
+{const svg=document.getElementById('tree'),box=document.getElementById('treeBox');
+ const MINW=220,MAXW=1500;
+ const clampVB=v=>{let [x,y,w,h]=v;const k=Math.min(MAXW,Math.max(MINW,w))/w;const cx=x+w/2,cy=y+h/2;w*=k;h*=k;
+   const cxx=Math.min(1300+150,Math.max(-150,cx)),cyy=Math.min(1300+150,Math.max(-150,cy));return [cxx-w/2,cyy-h/2,w,h]};
+ const setVB=v=>{VB=clampVB(v);svg.setAttribute('viewBox',VB.join(' '))};
+ const unit=()=>VB[2]/svg.getBoundingClientRect().width;
+ const toSvg=(cx,cy)=>{const r=svg.getBoundingClientRect();return [VB[0]+(cx-r.left)*VB[2]/r.width,VB[1]+(cy-r.top)*VB[3]/r.height]};
+ const zoomAt=(f,cx,cy)=>{const [px,py]=toSvg(cx,cy);const w=Math.min(MAXW,Math.max(MINW,VB[2]*f)),k=w/VB[2];setVB([px-(px-VB[0])*k,py-(py-VB[1])*k,w,VB[3]*k])};
+ const pts=new Map();let moved=false,start=null,pinch=null;
+ svg.style.touchAction='none';
+ svg.addEventListener('pointerdown',e=>{if(busyZoom||animId)return;pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;start=[e.clientX,e.clientY,VB.slice()];
+   if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),vb:VB.slice(),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}});
+ svg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+   if(pts.size>=2&&pinch){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+     VB=pinch.vb.slice();const u=unit();setVB([VB[0]-(m[0]-pinch.m[0])*u,VB[1]-(m[1]-pinch.m[1])*u,VB[2],VB[3]]);zoomAt(pinch.d/Math.max(20,d),m[0],m[1]);moved=true;return}
+   if(!start)return;const dx=e.clientX-start[0],dy=e.clientY-start[1];if(!moved&&Math.hypot(dx,dy)<7)return;
+   if(!moved){moved=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}}box.classList.add('panning');
+   const u=start[2][2]/svg.getBoundingClientRect().width;setVB([start[2][0]-dx*u,start[2][1]-dy*u,start[2][2],start[2][3]])});
+ const end=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size){start=null;box.classList.remove('panning')}else{const [p]=[...pts.values()];start=[p[0],p[1],VB.slice()]}};
+ svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+ svg.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+ svg.addEventListener('wheel',e=>{if(busyZoom||animId)return;e.preventDefault();zoomAt(Math.exp(e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY)},{passive:false});
+ const ctl=document.createElement('div');ctl.className='zoomctl';
+ ctl.innerHTML=`<button type="button" data-z="in" aria-label="${tx('Zoom in','放大')}">＋</button><button type="button" data-z="out" aria-label="${tx('Zoom out','縮小')}">－</button><button type="button" data-z="home" aria-label="${tx('Recentre','回到中心')}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>`;
+ box.appendChild(ctl);
+ ctl.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b||busyZoom||animId)return;const r=svg.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+   if(b.dataset.z==='home')zoomTo(FULL.slice(),420);else{const tgt=VB.slice();const f=b.dataset.z==='in'?.7:1/.7;const w=Math.min(MAXW,Math.max(MINW,VB[2]*f)),k=w/VB[2];const [px,py]=toSvg(cx,cy);zoomTo(clampVB([px-(px-VB[0])*k,py-(py-VB[1])*k,w,VB[3]*k]),260)}});
+}
 draw();
 if(lsGet('pst-welcomed','0')!=='1'&&!(st.m&&st.m.length))setTimeout(()=>askName(false),400);else if(lsGet('pst-welcomed','0')!=='1')lsSet('pst-welcomed','1');
 }
