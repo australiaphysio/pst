@@ -425,19 +425,20 @@ const COMP=[
  ["what", "Lens", "M1 · What is clinical reasoning?", "Reasoning Lens", 125, 0, [], [], "Theme 1: ongoing, collaborative, complex, systematic, intuitive", "Explain what clinical reasoning is and zoom in or out to the right level for the case."],
  ["refl", "Dbf", "M2 · Reflect in 3 minutes", "Case Debrief", 175, -22, ["what"], [], "Theme 3: awareness of one's own thinking; knowledge about oneself", "Turn one patient into a lesson with a 3-minute What? So what? Now what? reflection."],
  ["asp", "Asp", "M3 · The many aspects of reasoning", "Many-Angle View", 175, 22, ["what"], [], "Theme 1: complex and multifaceted; Theme 2: decision-making", "See one case from every angle of reasoning and notice the ones you skip."],
- ["phron", "Wis", "M4 · Why knowing more isn't enough", "Know-to-Do", 225, -38, ["refl"], [["CR6", 2]], "Theme 4: knowledge and its organisation; Theme 3: reflection-in-action", "Turn what you know into the right decision for this patient, not just more facts."],
+ ["phron", "Wis", "M4 · Why knowing more isn't enough", "Know-to-Do", 225, -38, ["refl"], [], "Theme 4: knowledge and its organisation; Theme 3: reflection-in-action", "Turn what you know into the right decision for this patient, not just more facts."],
  ["swamp", "Swp", "M5 · The swamp: why real patients are messy", "Terrain Reader", 225, 44, ["asp"], [], "Theme 1: complex and uncertain; Theme 2: problem-solving", "Tell a high-ground problem from a swamp and match your reasoning to it."],
  ["elem", "Elm", "M6 · The anatomy of reasoning", "Element Spotter", 225, 6, ["asp"], [], "Theme 3: critical thinking; identifying assumptions", "Take any decision apart into its eight elements and catch the hidden assumption."],
  ["patient", "Pt", "M7 · Your patient reasons too", "Patient Lens", 272, -30, ["phron", "elem"], [], "Theme 1: collaborative; Theme 2: shared decision-making", "Map your patient's reasoning and close the gap between their goals and yours."],
  ["hcat", "Inf", "M8 · The physiology of reasoning", "Hypothesis Builder", 272, 6, ["elem"], [], "Theme 2: formulating, confirming and negating hypotheses", "Run the full inference cycle (abduction, deduction, induction) to test your hypotheses."],
- ["fast", "Dual", "M9 · Fast and slow thinking", "Dual-Speed Thinking", 320, 26, ["hcat", "swamp"], [["CR8", 3]], "Theme 2: pattern recognition; Theme 3: critical thinking", "Use your quick impression, then check it with what you know."],
+ ["fast", "Dual", "M9 · Fast and slow thinking", "Dual-Speed Thinking", 320, 26, ["hcat", "swamp"], [], "Theme 2: pattern recognition; Theme 3: critical thinking", "Use your quick impression, then check it with what you know."],
  ["bias", "Bias", "M10 · When reasoning goes wrong", "Bias Radar", 320, -12, ["hcat"], [], "Theme 3: critical thinking; recognising bias", "Spot common biases and ask \"What else could this be?\" before you commit."],
- ["strat", "Tac", "M11 · Reasoning strategies in action", "Tactical Reasoning", 367, 0, ["bias", "fast", "patient"], [["CR8", 3]], "Theme 2: decision-making, problem-solving", "Pick the right reasoning strategy at each turn of a patient's care."],
+ ["strat", "Tac", "M11 · Reasoning strategies in action", "Tactical Reasoning", 367, 0, ["bias", "fast", "patient"], [], "Theme 2: decision-making, problem-solving", "Pick the right reasoning strategy at each turn of a patient's care."],
  ["whole", "All", "M12 · Putting it all together", "Visible Thinker", 412, 0, ["strat"], [], "Theme 3: awareness of one's own thinking; all themes together", "Run a whole case through every layer and pick the habits that keep you improving."]
 ].map(a=>({id:a[0],ab:a[1],mod:a[2],name:a[3],r:a[4],a:a[5],p:a[6],re:a[7],sole:a[8],desc:a[9],c:'CR1'}));
 /* Levelled-up names: what each skill becomes at LV2 and LV3 */
-const UP={"what": ["Sharpened Lens", "Expert's Lens"], "refl": ["Reflective Loop", "Self-Calibration"], "asp": ["Panoramic Reasoning", "Full-Spectrum Reasoner"], "phron": ["Practical Wisdom", "Seasoned Judgement"], "elem": ["Assumption Hunter", "Thought Architect"], "swamp": ["Swamp Navigator", "Complexity Master"], "patient": ["Purpose Matcher", "Shared Mind"], "hcat": ["Inference Cycler", "Differential Master"], "fast": ["Impression Checker", "Calibrated Intuition"], "bias": ["What-Else Reflex", "Bias Shield"], "strat": ["Strategy Dials", "Adaptive Expertise"], "whole": ["Deliberate Practitioner", "Reasoning Mentor"]};
-COMP.forEach(s=>s.names=[s.name,...(UP[s.id]||[s.name+' II',s.name+' III'])]);
+/* LV2/LV3 names are added only when a later course really revisits the skill: UP={skillId:['LV2 name','LV3 name']} */
+const UP={};
+COMP.forEach(s=>s.names=[s.name,...(UP[s.id]||[])]);
 /* Module codes: the last lesson of each module shows its code. Later courses that revisit a skill get their own codes, keyed course:skill. */
 /* Module codes are stored only as SHA-256 fingerprints of 'pst|CODE', so the real codes can't be read from the page source. */
 const codeHash=async v=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pst|'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
@@ -462,7 +463,8 @@ const ICON={
  bias:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.9-1.1 1.7v.5"/><path d="M12 17v.1"/>',
  whole:'<path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/>'};
 const icon=(id,cls)=>`<svg class="${cls||'ico'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]||''}</svg>`;
-const nm=(s,l)=>s.names[Math.max(1,Math.min(3,l))-1];
+const nm=(s,l)=>s.names[Math.max(1,Math.min(s.names.length,l))-1];
+const maxL=s=>1+s.re.length;
 const srcOf=(s,l)=>{if(l===byC[s.c].lvl)return{c:s.c,mod:s.mod};const r=s.re.find(r=>r[1]===l);return r?{c:r[0]}:null};
 const KEY='pst-v3',byC=Object.fromEntries(COURSES.map(c=>[c.id,c])),byId=Object.fromEntries(COMP.map(s=>[s.id,s]));
 /* Badge collection: one badge per completed course. Ranks come from how many badges you hold. */
@@ -555,7 +557,7 @@ if(LANG==='zh'){
    bias:["M10 · 推理出錯的時候", ["偏誤雷達", "多想一步", "偏誤護盾"], "認出常見的認知偏誤，下定論前先問：「還可能是什麼？」", "主題 3：批判性思考；辨識偏誤"],
    strat:["M11 · 推理策略實戰", ["推理戰術", "策略調頻", "適應型專家"], "在照護的每個轉折點，選對推理策略。", "主題 2：做決策、解決問題"],
    whole:["M12 · 融會貫通", ["思考可視化", "刻意練習者", "推理導師"], "把一個個案完整走過每一層，並選出能持續讓你進步的習慣。", "主題 3：覺察自己的思考；整合所有主題"]};
-  COMP.forEach(s=>{const z=CZ[s.id];if(z){s.mod=z[0];s.names=z[1];s.name=z[1][0];s.desc=z[2];s.sole=z[3]}});
+  COMP.forEach(s=>{const z=CZ[s.id];if(z){s.mod=z[0];s.names=z[1].slice(0,s.names.length);s.name=z[1][0];s.desc=z[2];s.sole=z[3]}});
   BADGES.CR1&&(BADGES.CR1.name='明思徽章');
   const KZ={cr:['推理師',['見習偵探','偵探','策士','軍師']],comm:['溝通者',['傾聽者','轉譯者','教練','演說家']],know:['宗師',['學徒','行家','大師','宗師']],
    ev:['學者',['探索者','研究員','分析師','學者']],ref:['賢者',['觀察者','明鏡','先知','賢者']],eth:['守護者',['守門人','捍衛者','守護者','典範']],all:['全才',[]]};
@@ -661,14 +663,14 @@ function draw(){
   COMP.forEach(s=>{if(!k.vis[s.id]&&animId!==s.id){const p=pos(s);soon+=`<circle cx="${p.x}" cy="${p.y}" r="${R(s)}" fill="#10121a" stroke="${CR.c}" stroke-opacity=".8" stroke-width="2"/>`;return}
     const p=pos(s),r=R(s),c=CR.c,state=animId===s.id?'open':k.state[s.id],lv=animId===s.id?0:k.L[s.id],on=sel.t==='comp'&&sel.id===s.id,dim=selC&&!compsOf(selC).includes(s);
     const fill=state==='lit'?c:'#10121a',stroke=state==='locked'?'#3a3d48':c,txt=state==='lit'?'#0b0c10':state==='open'?c:'#5c6070';
-    nodes+=`<g class="node ${state}${fresh.includes(s.id)?' reveal':''}" style="${fresh.includes(s.id)&&animId?'animation-delay:1.3s':''}" opacity="${dim?.4:1}" tabindex="0" role="button" data-id="${s.id}" aria-label="${esc(nm(s,lv))}, ${state}, level ${lv} of 3"><title>${esc(nm(s,lv))}</title>`+
+    nodes+=`<g class="node ${state}${fresh.includes(s.id)?' reveal':''}" style="${fresh.includes(s.id)&&animId?'animation-delay:1.3s':''}" opacity="${dim?.4:1}" tabindex="0" role="button" data-id="${s.id}" aria-label="${esc(nm(s,lv))}, ${state}${maxL(s)>1?`, level ${lv} of ${maxL(s)}`:''}"><title>${esc(nm(s,lv))}</title>`+
       (on?`<circle cx="${p.x}" cy="${p.y}" r="${r+8}" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/>`:'')+
       `<circle class="core" cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${state==='lit'?0:2.5}" ${state==='lit'?'filter="url(#glow)"':''}/>`+
       `<circle class="ring" cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="transparent"/><circle cx="${p.x}" cy="${p.y}" r="${r+12}" fill="transparent"/>`+
       `<g transform="translate(${p.x-r*.55} ${p.y-r*.55}) scale(${r*1.1/24})" fill="none" stroke="${txt}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[s.id]||''}</g>`+
       s.re.map((r2,i)=>`<circle cx="${p.x}" cy="${p.y}" r="${r+4+i*4}" fill="none" stroke="${c}" stroke-opacity="${got(r2[0],s.id)?.9:.35}" stroke-width="1.5" stroke-dasharray="3 4"/>`).join('')+
       (state==='locked'?lock(p.x-r*.75,p.y+r*.75):'')+
-      (lv?`<circle cx="${p.x+r*.8}" cy="${p.y+r*.8}" r="10" fill="#0b0c10" stroke="${c}" stroke-width="1.5"/><text x="${p.x+r*.8}" y="${p.y+r*.8+3.5}" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-size="10" font-weight="700" fill="${c}">${lv}/3</text>`:'')+`</g>`});
+      (lv&&maxL(s)>1?`<circle cx="${p.x+r*.8}" cy="${p.y+r*.8}" r="10" fill="#0b0c10" stroke="${c}" stroke-width="1.5"/><text x="${p.x+r*.8}" y="${p.y+r*.8+3.5}" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-size="10" font-weight="700" fill="${c}">${lv}/3</text>`:'')+`</g>`});
   const lp=P(632,CRA),pts=COMP.reduce((a,s)=>a+k.L[s.id],0);
   labels+=`<g text-anchor="middle" font-family="Chakra Petch, sans-serif"><text x="${lp.x}" y="${lp.y+2}" fill="${CR.c}" font-size="16" font-weight="700" letter-spacing=".5">CLINICAL REASONING · ${pts}</text><text x="${lp.x}" y="${lp.y+20}" fill="#8a8fa3" font-size="12">more courses coming soon</text></g>`;
   svg.innerHTML=`<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5"/></filter><filter id="blur2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>`+
@@ -729,20 +731,20 @@ function drawPanel(k){
   if(modal.hidden)return;
   const s=byId[sel.id];if(!s)return;const lv=k.L[s.id],c=byC[s.c],x=MODS.find(m=>m.c===s.c&&m.id===s.id);
   const st8={lit:'Learned',open:'Ready to learn',locked:'Locked: learn the skill before it first'}[k.state[s.id]];
-  const path=[1,2,3].map(l=>{const src=srcOf(s,l),have=lv>=l,isNext=l===lv+1;
+  const ML=maxL(s);const path=Array.from({length:ML},(_,i)=>i+1).map(l=>{const src=srcOf(s,l),have=lv>=l,isNext=l===lv+1;
     const where=src&&byC[src.c].status==='live'?`${esc(src.c)}${src.mod?' · '+esc(src.mod):''}`:'Course coming soon';
     return`<li style="${have?'':'opacity:'+(isNext?1:.6)}"><span><b style="font-family:'Chakra Petch',sans-serif;color:${have?CR.c:'var(--ink)'}">LV${l} · ${esc(nm(s,l))}</b><br><small>${where}</small></span><span class="tag ${have?'on':''}">${have?'Learned':isNext?'Next':'Locked'}</span></li>`}).join('');
-  const nextL=lv<3?lv+1:null,nsrc=nextL&&srcOf(s,nextL),liveNext=nsrc&&byC[nsrc.c].status==='live';
+  const nextL=lv<ML?lv+1:null,nsrc=nextL&&srcOf(s,nextL),liveNext=nsrc&&byC[nsrc.c].status==='live';
   const own=modsOf(s.c).map(m=>byId[m.id]);
-  mBody.innerHTML=`<div class="mhead"><div class="badge ${lv?'on':''} ${popBadge?'pop':''}">${icon(s.id,'bico')}</div><div><div class="br" style="color:${CR.c}">Clinical reasoning · LV${lv} of 3</div><h2 id="mTitle" style="margin:2px 0 0;line-height:1.15">${esc(nm(s,lv))}</h2></div></div>
+  mBody.innerHTML=`<div class="mhead"><div class="badge ${lv?'on':''} ${popBadge?'pop':''}">${icon(s.id,'bico')}</div><div><div class="br" style="color:${CR.c}">${ML>1?`Clinical reasoning · LV${lv} of ${ML}`:'Clinical reasoning skill'}</div><h2 id="mTitle" style="margin:2px 0 0;line-height:1.15">${esc(nm(s,lv))}</h2></div></div>
    <div class="muted">${st8} · first learned in ${esc(c.id)} · ${esc(s.mod)}</div>
    ${(()=>{const u=(x&&x.url)||SKOOL_COURSE[s.c]||'';return /^https:\/\/(www\.)?skool\.com\//.test(u)?`<a class="skoolbtn" href="${esc(u)}" target="_blank" rel="noopener">Open in Skool ↗</a>`:''})()}
-   <div class="pips">${[0,1,2].map(i=>`<i style="${i<lv?'background:'+CR.c:''}"></i>`).join('')}</div>
+   ${ML>1?`<div class="pips">${Array.from({length:ML},(_,i)=>i).map(i=>`<i style="${i<lv?'background:'+CR.c:''}"></i>`).join('')}</div>`:''}
    <p>${esc(s.desc)}</p>
    ${!lv&&x?`<form id="mForm" class="row" style="margin:0 0 4px"><input type="text" id="mCode" placeholder="Code from the end of ${esc(s.mod.split(' · ')[0])}" autocomplete="off" aria-label="Module code" style="flex:1 1 200px"><button class="go" type="submit">Unlock</button></form>`:''}
    <p class="msg" id="mMsg" style="color:${mMsg.startsWith('!')?'#ff8080':'#34f58a'}">${esc(mMsg.replace(/^!/,''))}</p>
-   ${nextL?`<p style="margin:0;padding:10px 12px;border:1px dashed ${CR.c};border-radius:10px"><span class="muted">${lv?'Can level up to':'Learn it as'}</span><br><b style="font-family:'Chakra Petch',sans-serif;color:${CR.c}">${esc(nm(s,nextL))}</b> <span class="muted">${lv===0?'in '+esc(c.id)+' · '+esc(s.mod):liveNext?'in '+esc(nsrc.c)+' · '+esc(byC[nsrc.c].title):'in a course coming soon'}</span></p>`:`<p class="muted">Fully levelled.</p>`}
-   <h3 style="font-size:16px;margin:18px 0 0">Level path</h3><ul class="list courses" style="max-height:none">${path}</ul>
+   ${nextL&&ML>1?`<p style="margin:0;padding:10px 12px;border:1px dashed ${CR.c};border-radius:10px"><span class="muted">${lv?'Can level up to':'Learn it as'}</span><br><b style="font-family:'Chakra Petch',sans-serif;color:${CR.c}">${esc(nm(s,nextL))}</b> <span class="muted">${lv===0?'in '+esc(c.id)+' · '+esc(s.mod):liveNext?'in '+esc(nsrc.c)+' · '+esc(byC[nsrc.c].title):'in a course coming soon'}</span></p>`:''}
+   ${ML>1?`<h3 style="font-size:16px;margin:18px 0 0">Level path</h3><ul class="list courses" style="max-height:none">${path}</ul>`:''}
    <h3 style="font-size:16px;margin:18px 0 0">Skills in ${esc(c.id)} <span class="muted">· ${own.filter(o=>got(s.c,o.id)).length}/${own.length}${done(c.id)?' · course complete':''}</span></h3>
    <div class="muted" style="font-size:13px">${esc(c.title)}</div>
    <ul class="list courses" style="max-height:none">${own.map(o=>k.vis[o.id]?`<li class="pick" data-skill="${o.id}" tabindex="0" style="${o.id===s.id?'background:#151824':''}"><span>${icon(o.id)}${esc(o.mod.split(' · ')[0])} · ${esc(nm(o,Math.max(1,k.L[o.id])))}</span>`:`<li style="opacity:.6"><span>${esc(o.mod.split(' · ')[0])} · Hidden skill</span><span class="tag ${got(s.c,o.id)?'on':''}">${got(s.c,o.id)?'Learned':'Not yet'}</span></li>`).join('')}</ul>
@@ -965,7 +967,7 @@ const EX={
 'Close':'關閉','Module code':'單元代碼','unsaved progress':'有未儲存的進度','Badges':'徽章',
 'Can level up to':'可以升級為','Learn it as':'學會後稱為','Coming soon':'即將推出','Course coming soon':'課程即將推出','coming soon':'即將推出',
 'more courses coming soon':'更多課程即將推出','future course':'未來課程','Learned':'已學會','Level path':'升級路線','Locked':'未解鎖','Newcomer':'新手',
-'Next':'下一級','Not yet':'尚未學會','Save progress':'儲存進度','Showing the whole tree':'目前顯示：整棵技能樹','Unlock':'解鎖','Whole tree':'整棵樹','YOU':'你','Finish a module · Enter its code · Light up a skill':'完成單元 · 輸入代碼 · 點亮技能','Saved on this device only. Copy your progress code before changing phones.':'進度只存在這台裝置，換手機前記得先複製進度碼。','More info':'更多說明','Mute sounds':'關閉音效','Turn sounds on':'開啟音效','Open in Skool ↗':'在 Skool 開啟 ↗','✦ Founding member':'✦ 創始成員','Welcome, founding member! Your tree now wears the gold ring.':'歡迎你，創始成員！你的技能樹已經戴上金環。','Tap a class to preview its path.':'點選任一職業，就能預覽它的晉升之路。',
+'Next':'下一級','Not yet':'尚未學會','Save progress':'儲存進度','Showing the whole tree':'目前顯示：整棵技能樹','Unlock':'解鎖','Whole tree':'整棵樹','YOU':'你','Clinical reasoning skill':'臨床推理技能','Finish a module · Enter its code · Light up a skill':'完成單元 · 輸入代碼 · 點亮技能','Saved on this device only. Copy your progress code before changing phones.':'進度只存在這台裝置，換手機前記得先複製進度碼。','More info':'更多說明','Mute sounds':'關閉音效','Turn sounds on':'開啟音效','Open in Skool ↗':'在 Skool 開啟 ↗','✦ Founding member':'✦ 創始成員','Welcome, founding member! Your tree now wears the gold ring.':'歡迎你，創始成員！你的技能樹已經戴上金環。','Tap a class to preview its path.':'點選任一職業，就能預覽它的晉升之路。',
 'Your class':'你的職業',
 'Your class follows the branch you grow most. Grow two or more branches evenly and you become an All-rounder, with its own titles for 2, 3, 4, 5 or 6 branches, from Hybrid (2) up to Explorer (6).':'你的職業取決於你成長最多的分支。如果平均發展兩個以上的分支，就會成為「全才」，並依平均發展的分支數（2 到 6 個）有各自的稱號，從「跨界者」到「探險家」。',
 'Your rank':'你的稱號','your rank':'你的稱號','skills learned':'已學會技能','badge':'枚徽章','badges':'枚徽章',
@@ -986,7 +988,7 @@ const RX=[
  [/^(.+) path$/,'$1・晉升之路'],
  [/^CLINICAL REASONING · (\d+)$/,'臨床推理 · $1'],
  [/^(CR\d+) · complete every module$/,'$1 · 完成所有單元即可獲得'],[/^(CR\d+) · earned$/,'$1 · 已獲得'],
- [/^Clinical reasoning · LV(\d) of 3$/,'臨床推理技能 · LV$1／3'],[/LV(\d) of 3/g,'LV$1／3'],
+ [/^Clinical reasoning · LV(\d) of (\d)$/,'臨床推理技能 · LV$1／$2'],[/LV(\d) of (\d)/g,'LV$1／$2'],
  [/^Learned · first learned in (.+)$/,'已學會 · 首次學習：$1'],[/^Ready to learn · first learned in (.+)$/,'可學習 · 首次學習：$1'],
  [/^Locked: learn the skill before it first · first learned in (.+)$/,'未解鎖：請先學會前一個技能 · 首次學習：$1'],
  [/^in a course coming soon$/,'將在即將推出的課程中學到'],[/^in (CR\d+ · .+)$/,'在 $1 學到'],
@@ -995,7 +997,7 @@ const RX=[
  [/(\d+) badges? · (\d+) more badges? to become (.+)$/,'$1 枚徽章 · 再 $2 枚就能成為「$3」'],[/ · top tier$/,' · 已達最高階'],
  [/^(.+) · first skill$/,'$1 · 學會第一個技能'],[/(\d+) badges?$/,'$1 枚徽章'],
  [/^Code from the end of (.+)$/,'輸入 $1 結尾的代碼'],[/^Showing (.+)$/,'目前顯示：$1'],
- [/^(.+), (lit|open|locked), level (\d) of 3$/,(m,a,b,c)=>`${a}，${STZ[b]}，LV${c}／3`],
+ [/^(.+), (lit|open|locked), level (\d) of (\d)$/,(m,a,b,c,d)=>`${a}，${STZ[b]}，LV${c}／${d}`],[/^(.+), (lit|open|locked)$/,(m,a,b)=>`${a}，${STZ[b]}`],
  [/^Skill learned: /,'學會技能：'],[/ · (CR\d+) complete!/,' · $1 完成！'],[/ · New rank: (.+) \((.+)\)$/,' · 新稱號：$1（$2）'],
  [/^Logged (.+)\. It lights up once the skill before it is learned\.$/,'已記錄「$1」。學會前一個技能後就會亮起。'],
  [/^(.+) is already learned\.$/,'「$1」已經學會了。'],[/^Badge earned · (CR\d+) complete$/,'獲得徽章 · $1 完成'],
@@ -1073,7 +1075,7 @@ function showHelp(){let m=document.getElementById('help');if(!m){m=document.crea
 document.querySelectorAll('.infobtn').forEach(b=>b.onclick=()=>{const m=document.getElementById(b.getAttribute('aria-controls')),o=!m.classList.contains('open');m.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
 
 /* ---- Installed app: offline + auto-update (only on the real site, not inside Claude) ---- */
-const APP_VERSION='2026.12.01e';
+const APP_VERSION='2026.12.01f';
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname)){
   navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
