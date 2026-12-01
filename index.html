@@ -278,6 +278,16 @@ button:hover{border-color:#555b70}
 .ladder.rl li{min-width:0;padding:8px 4px;text-align:center}.ladder.rl li svg{width:34px;height:34px}
 .ladder.rl li span{font-size:13px;white-space:nowrap}.ladder.rl li small{font-size:10.5px;line-height:1.3}
 @media (max-width:420px){.ladder.rl li small{display:none}}
+/* class path popup: centred on every screen */
+#pathModal{align-items:center!important;justify-content:center;padding:16px!important;opacity:0;transition:opacity .18s ease}
+#pathModal.open{opacity:1}
+#pathModal .pathcard{width:min(460px,100%);border-radius:18px!important;padding:22px 18px!important;transform:scale(.9);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+#pathModal.open .pathcard{transform:none}
+#pathModal .pvbox{margin:0;padding:0;border:none;background:transparent;text-align:center}
+.pvcrest{display:flex;justify-content:center;margin-bottom:6px}.pvcrest svg{width:84px;height:84px}
+#pathModal .pvh{font-size:22px;margin:0 0 6px}#pathModal .pvdesc{text-align:left}
+#pathModal .ladder.rl li small{display:block}
+@media (prefers-reduced-motion:reduce){#pathModal,#pathModal .pathcard{transition:none}}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
 .slot{display:grid;justify-items:center;text-align:center;gap:4px;padding:14px 8px;border:1px dashed var(--line);border-radius:14px;opacity:.7}
 .slot.got{opacity:1;border-style:solid;border-color:rgba(255,210,31,.45);background:rgba(255,210,31,.05)}
@@ -683,7 +693,7 @@ function badgeArt(cid,earned,size){const b=BADGES[cid];const id='bg'+cid+size;
   <path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="${earned?`url(#${id})`:'#141722'}" stroke="${earned?'#fff3b0':'#3a3d48'}" stroke-width="2"/>
   <path d="M32 11l18 10.5v21L32 53 14 42.5v-21z" fill="none" stroke="${earned?'#7a5a00':'#2a2d38'}" stroke-width="1.6" stroke-dasharray="${earned?'0':'3 3'}"/>
   ${b&&earned?`<g transform="translate(18 18) scale(1.1667)" fill="none" stroke="#3d2c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[b.icon]}</g>`:`<text x="32" y="39" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="20" fill="#3a3d48">?</text>`}</svg>`}
-let viewCls=null,justPicked=null;
+let viewCls=null,justPicked=null,pathPop='';
 function drawBadges(){
   const k=calc(),n=badgeCount(),T=title(k),C=CLASSES[T.key||'cr'],nxt=TIERS[T.ti+1];
   const slots=COURSES.map(c=>{const e=done(c.id)&&BADGES[c.id];
@@ -692,6 +702,7 @@ function drawBadges(){
   const path=TIERS.map((t,i)=>`<li class="${T.ti>=i?'on':''}" style="${T.ti>=i?'color:'+T.c+';border-color:'+T.c+'80':''}">${cIcon(T.key,i,T.br,'rsm')}<span>${esc(tname(i))}</span><small>${t.n} · ${i?t.badges+' badges':'first skill'}</small></li>`).join('');
   const V=viewCls||T.key||'cr',VC=CLASSES[V],vcol=VC.c||(BR.find(x=>x.id===V)||CR).c,vbr=V==='all'?(T.key==='all'?T.br:2):0,mine=V===T.key;
   const vpath=TIERS.map((t,i)=>{const lit=mine&&T.ti>=i;return`<li class="${lit?'on':'pv'}" style="color:${vcol};border-color:${vcol}${lit?'99':'33'}">${cIcon(V,i,vbr,'rsm')}<span>${esc(V==='all'?BREADTH[vbr][i]:VC.tiers[i])}</span><small>${t.n} · ${i?t.badges+' badges':'first skill'}</small></li>`}).join('');
+  pathPop=`<div class="pvbox" style="--cc:${vcol}"><div class="pvcrest motion" style="color:${vcol}">${cIcon(V,mine&&T.ti>=0?T.ti:0,vbr,'rbig')}</div><h2 class="pvh" id="pathT">${esc(VC.cls)} path</h2><p class="pvdesc">${esc(VC.desc||'')}</p><ol class="ladder rl">${vpath}</ol><div class="row" style="justify-content:center;margin-top:16px"><button type="button" class="go" id="pathClose">${tx('Close','關閉')}</button></div></div>`;
   const classes=Object.entries(CLASSES).map(([key,cl])=>{const col=cl.c||(BR.find(x=>x.id===key)||{}).c,pct=key==='all'?null:(T.tot?Math.round(100*T.b[key]/T.tot):0),on=T.key===key;
     return`<div class="cls ${on?'on':''} ${key===V?'pick':''} ${key===justPicked?'motion':''}" style="--cc:${col}" data-cls="${key}" data-flip="${key===justPicked?1:''}" title="${esc(cl.cls+': '+(cl.desc||''))}" role="button" tabindex="0" aria-pressed="${key===V}"><span style="color:${col}">${cIcon(key,on?T.ti:0,key==='all'?(on?T.br:2):0,'rcls')}</span><b>${esc(cl.cls)}</b><small>${key==='all'?'2 to 6 branches grown evenly':esc(BR.find(x=>x.id===key).name)}</small>${pct===null?'':`<i><em style="width:${pct}%"></em></i>`}</div>`}).join('');
   document.getElementById('badgeCase').innerHTML=`<div class="rankrow"><div class="rankme" style="color:${T.c}"><span class="${st.f?'og':''}" style="display:flex;flex:none">${cIcon(T.key,T.ti,T.br,'rbig')}</span><div class="rmtext"><div class="br" style="color:${T.c}">${tx('Your rank','你的稱號')}</div><h3 style="color:var(--ink)">${esc(T.name)}</h3><div class="rmsub">${T.cls?`${esc(T.cls)} · ${esc(T.tier)}`:tx('Learn a skill to get your first rank','學會第一個技能，拿到你的第一個稱號')}</div>${st.f?`<div class="ogtag">✦ Founding member</div>`:''}</div>${T.ti>=0?`<button type="button" class="iconshare" data-share="rank" aria-label="${tx('Share my rank','分享我的稱號')}" title="${tx('Share my rank','分享我的稱號')}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg><span>${tx('Share','分享')}</span></button>`:''}</div>
@@ -699,7 +710,7 @@ function drawBadges(){
    <ol class="ladder rl">${path}</ol></div><div id="rankShareBox"></div>
    <h3 style="font-size:16px;margin:0 0 8px">Your class</h3><p class="muted" style="margin:0 0 10px">Your class follows the branch you grow most. Grow two or more branches evenly and you become an All-rounder, with its own titles for 2, 3, 4, 5 or 6 branches, from Hybrid (2) up to Explorer (6).</p>
    <div class="classes">${classes}</div>
-   <div class="pvbox" style="--cc:${vcol}"><div class="pvh">${esc(VC.cls)} path</div><p class="pvdesc">${esc(VC.desc||'')}</p><ol class="ladder">${vpath}</ol><p class="muted pvnote">Tap a class to preview its path.</p></div>
+   <p class="muted pvnote">${tx('Tap a class to see its path.','點任一職業，查看它的晉升之路。')}</p>
    <h3 style="font-size:16px;margin:22px 0 10px">Badges</h3>
    <div class="slots">${slots}</div>`}
 function drawStats(k){
@@ -998,7 +1009,7 @@ function trNode(root){if(LANG!=='zh')return;
   (root.querySelectorAll?root:document).querySelectorAll('[placeholder],[aria-label]').forEach(e=>{['placeholder','aria-label'].forEach(a=>{const v=e.getAttribute(a);if(v&&/[A-Za-z]{2,}/.test(v)){const t=trText(v);if(t!==v)e.setAttribute(a,t)}})})}
 if(LANG==='zh'){document.title='物理治療技能樹';trNode(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target.parentElement||document.body);else m.addedNodes.forEach(x=>{if(x.nodeType===1)trNode(x);else if(x.nodeType===3&&x.parentElement)trNode(x.parentElement)})}}).observe(document.body,{childList:true,subtree:true,characterData:true})}
 
-{const bc=document.getElementById('badgeCase'),pick=e=>{const sb=e.target.closest('[data-share]');if(sb){doShare('rank',null,document.getElementById('rankShareBox'));return}const c=e.target.closest('[data-cls]');if(!c)return;viewCls=c.dataset.cls;justPicked=viewCls;drawBadges();justPicked=null;const b=document.querySelector('.pvbox');if(b&&b.getBoundingClientRect().bottom>innerHeight)b.scrollIntoView({behavior:'smooth',block:'nearest'})};
+{const bc=document.getElementById('badgeCase'),pick=e=>{const sb=e.target.closest('[data-share]');if(sb){doShare('rank',null,document.getElementById('rankShareBox'));return}const c=e.target.closest('[data-cls]');if(!c)return;viewCls=c.dataset.cls;justPicked=viewCls;drawBadges();justPicked=null;openPath();};
  bc.addEventListener('click',pick);bc.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-cls]')){e.preventDefault();pick(e)}})}
 /* ---- Onboarding: name on first visit, guided tour, and a "?" help button ---- */
 function myName(){return st.n||''}
@@ -1062,7 +1073,7 @@ function showHelp(){let m=document.getElementById('help');if(!m){m=document.crea
 document.querySelectorAll('.infobtn').forEach(b=>b.onclick=()=>{const m=document.getElementById(b.getAttribute('aria-controls')),o=!m.classList.contains('open');m.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
 
 /* ---- Installed app: offline + auto-update (only on the real site, not inside Claude) ---- */
-const APP_VERSION='2026.12.01d';
+const APP_VERSION='2026.12.01e';
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname)){
   navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
@@ -1124,6 +1135,13 @@ document.addEventListener('click',e=>{const sv=e.target.closest&&e.target.closes
  ctl.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b||busyZoom||animId)return;const r=svg.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
    if(b.dataset.z==='home')zoomTo(FULL.slice(),420);else{const tgt=VB.slice();const f=b.dataset.z==='in'?.7:1/.7;const w=Math.min(MAXW,Math.max(MINW,VB[2]*f)),k=w/VB[2];const [px,py]=toSvg(cx,cy);zoomTo(clampVB([px-(px-VB[0])*k,py-(py-VB[1])*k,w,VB[3]*k]),260)}});
 }
+
+/* ---- Class path popup ---- */
+function openPath(){let m=document.getElementById('pathModal');if(!m){m=document.createElement('div');m.id='pathModal';m.className='obwrap pathwrap';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','pathT');document.body.appendChild(m);
+   m.addEventListener('click',e=>{if(e.target===m||e.target.id==='pathClose')closePath()})}
+  m.innerHTML=`<div class="obcard pathcard">${pathPop}</div>`;m.hidden=false;requestAnimationFrame(()=>m.classList.add('open'));const b=document.getElementById('pathClose');b&&b.focus()}
+function closePath(){const m=document.getElementById('pathModal');if(!m)return;m.classList.remove('open');setTimeout(()=>{m.hidden=true},180);const c=document.querySelector('.cls.pick');c&&c.focus()}
+document.addEventListener('keydown',e=>{const m=document.getElementById('pathModal');if(e.key==='Escape'&&m&&!m.hidden)closePath()});
 draw();
 if(lsGet('pst-welcomed','0')!=='1'&&!(st.m&&st.m.length))setTimeout(()=>askName(false),400);else if(lsGet('pst-welcomed','0')!=='1')lsSet('pst-welcomed','1');
 }
