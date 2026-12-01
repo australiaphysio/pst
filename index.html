@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="技能樹">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="物理治療技能樹：完成單元、點亮技能、找出你的職業。Physio Skill Tree by @australiaphysio.">
+<title>Physio Skill Tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game's skill-tree screen, calm and dark, for busy physios tracking their own growth
+   IDEA: the talent tree from a video game, where finished courses light up neon paths
+   PICTURE: six glowing branches growing out of one trunk, locked nodes grey with padlocks
+   COLOUR and TYPE: near-black ground, one neon colour per branch; Chakra Petch for game labels, Inter for reading
+   LAYOUT: tree large on the left, the chosen skill beside it; logging and progress below */
+:root{color-scheme:dark;--bg:#07080c;--panel:#0f1118;--line:#232633;--ink:#eef0f6;--dim:#8a8fa3;--mute:#3a3d48;--accent:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+html,body{overflow-anchor:none}
+body{margin:0;background:radial-gradient(1200px 700px at 50% 30%,#141826 0%,var(--bg) 70%) fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.game{font-family:"Chakra Petch",Inter,sans-serif}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0}
+h2{font-size:24px;margin:0 0 10px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header.band{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between;padding-bottom:0}
+header p{margin:6px 0 0;color:var(--dim);max-width:60ch}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stat b{display:block;font:700 30px/1 "Chakra Petch",sans-serif}
+.stat span{color:var(--dim);font-size:13px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.tree{position:relative;aspect-ratio:1/1;width:100%}
+.tree svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.node{cursor:pointer}.soon{pointer-events:none}.node:focus{outline:none}.node:focus-visible .ring{stroke:#fff;stroke-width:3}
+.card{background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:14px;padding:20px}
+aside.card{position:sticky;top:16px}
+.br{font:600 13px "Chakra Petch",sans-serif}
+.pips{display:flex;gap:6px;margin:10px 0 4px}.pips i{flex:1;height:8px;border-radius:4px;background:var(--mute)}
+.muted{color:var(--dim);font-size:14px}
+.list{max-height:280px;overflow:auto;margin:8px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.list li{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.list input{width:20px;height:20px;margin-top:1px;flex:none;accent-color:var(--c,var(--accent))}
+.list a{color:var(--ink)}.list small{color:var(--dim)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+label{font-size:14px;color:var(--dim)}
+input[type=text],textarea{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:#0a0b10;border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+textarea{min-height:80px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+button{font:600 15px "Chakra Petch",sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:#161925;color:var(--ink);cursor:pointer}
+button.go{background:var(--accent);border-color:var(--accent);color:#111}
+button:hover{border-color:#555b70}
+.msg{min-height:24px;margin:8px 0 0;font-size:14px}
+.courses li{justify-content:space-between}#courses{max-height:none}
+.tag{font:600 12px "Chakra Petch",sans-serif;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.tag.on{background:#34f58a;color:#062;border-color:#34f58a}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin:0;padding:0;list-style:none}
+.steps li{border-left:3px solid var(--mute);padding:4px 0 4px 14px}
+.steps b{font-family:"Chakra Petch",sans-serif;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}.chip{min-height:36px;padding:0 14px;font-size:14px;border-radius:20px}.chip[aria-pressed=true]{background:var(--accent);color:#111;border-color:var(--accent)}.chip.plan{border-style:dashed}
+.cmap{align-items:start;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}.cc{text-align:left;display:block;width:100%;height:auto;padding:16px;border-radius:14px;background:var(--panel);font:inherit;color:var(--ink)}.cc.plan{border-style:dashed;opacity:.85}.cc[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.cc h3{font-size:17px;margin:6px 0 10px;line-height:1.25}.cc .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sk{display:inline-block;font-size:12.5px;padding:3px 9px;margin:0 6px 6px 0;border-radius:12px;background:#1a1d29;color:#cfd2dd}.sk.lit{background:rgba(255,210,31,.16);color:#ffd21f}
+.main{display:block}.main .tree{max-width:1000px;margin:0 auto}
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,4,8,.72);backdrop-filter:blur(3px)}
+.modal[hidden]{display:none}
+.mcard{position:relative;width:min(560px,100%);max-height:90vh;overflow:auto;background:#0f1118;border:1px solid #2c3040;border-radius:18px;padding:24px;box-shadow:0 0 0 1px rgba(255,210,31,.15),0 30px 80px rgba(0,0,0,.6)}
+.x{position:absolute;top:10px;right:10px;width:44px;padding:0;font-size:26px;line-height:1;background:transparent;border-color:transparent}
+.mhead{display:flex;gap:16px;align-items:center;margin:0 40px 10px 0}
+.badge{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--accent);color:var(--accent)}
+.badge.on{background:var(--accent);color:#111;box-shadow:0 0 22px rgba(255,210,31,.45)}
+.badge svg{width:34px;height:34px}
+.ico{width:20px;height:20px;flex:none;vertical-align:-4px;margin-right:8px;color:var(--accent)}
+.list li.pick{cursor:pointer}.list li.pick:hover{background:#151824}
+@keyframes spinIn{0%{transform:rotate(0) scale(.5);opacity:0}15%{opacity:1}70%{transform:rotate(560deg) scale(1.25)}100%{transform:rotate(720deg) scale(1)}}
+.spin{transform-box:fill-box;transform-origin:center;animation:spinIn .95s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes ringOut{from{opacity:.95;transform:scale(1)}to{opacity:0;transform:scale(3.2)}}
+.ringout{transform-box:fill-box;transform-origin:center;animation:ringOut .8s ease-out forwards}.ringout.r2{animation-delay:.15s;opacity:0}
+@keyframes pop{0%{transform:scale(.4) rotate(-200deg)}65%{transform:scale(1.18) rotate(15deg)}100%{transform:scale(1) rotate(0)}}
+.badge.pop{animation:pop .8s cubic-bezier(.2,.8,.2,1)}
+@keyframes award{0%{transform:scale(.2) rotateY(0);opacity:0}60%{transform:scale(1.1) rotateY(540deg);opacity:1}100%{transform:scale(1) rotateY(720deg)}}
+.awbadge{display:inline-block;animation:award 1.3s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 24px rgba(255,210,31,.55))}
+#award .mcard{text-align:center}
+.rhead{width:34px;height:34px;flex:none}.rbig{width:76px;height:76px;color:var(--accent);flex:none}.rsm{width:40px;height:40px}.rcls{width:42px;height:42px;display:block;margin-bottom:4px}.ladder li:not(.on) svg,.cls:not(.on) svg{filter:grayscale(1);opacity:.45}
+.rankrow{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.rankme{display:flex;gap:14px;align-items:center}.rankme h3{font-size:26px;margin:0}
+.ladder{display:flex;gap:6px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.ladder li{display:grid;justify-items:center;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;color:var(--mute);min-width:92px}
+.ladder li span{font:600 13px "Chakra Petch",sans-serif}.ladder li small{font-size:11px}
+.ladder li.on{color:var(--accent);border-color:rgba(255,210,31,.5)}
+.classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.cls{border:1px solid var(--line);border-radius:12px;padding:10px 12px;opacity:.6}.cls.on{opacity:1;border-color:var(--cc);box-shadow:0 0 0 1px var(--cc) inset}.cls b{display:block;font:600 14px "Chakra Petch",sans-serif;color:var(--cc)}.cls small{color:var(--dim);font-size:12px}.cls i{display:block;height:5px;border-radius:3px;background:#1d2030;margin-top:6px;overflow:hidden}.cls em{display:block;height:100%;background:var(--cc)}
+.cls{cursor:pointer;transition:opacity .2s}.cls:hover{opacity:.85}.cls.pick{outline:2px dashed var(--cc);outline-offset:2px}
+.pvbox{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#0f111a}.pvh{font:600 15px "Chakra Petch",sans-serif;color:var(--cc);margin-bottom:8px}.pvdesc{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--ink)}.pvnote{margin:8px 0 0;font-size:12px}
+.ladder li.pv svg{filter:none;opacity:.8}.ladder li.pv span{color:var(--ink)}
+@keyframes reveal{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}.node.reveal{animation:reveal 1.1s ease-out both}
+.og{border-radius:50%;box-shadow:0 0 0 2px #f5d488,0 0 0 5px var(--bg),0 0 0 6px #f5d48899;padding:2px}.ogtag{display:inline-block;margin:2px 0 4px;padding:1px 10px;border:1px solid #f5d488;border-radius:20px;color:#f5d488;font:600 13px "Chakra Petch",sans-serif}
+.skoolbtn{display:inline-flex;align-items:center;gap:6px;margin:2px 0 10px;padding:9px 16px;border-radius:12px;background:var(--accent,#ffd21f);color:#0b0c10;font:700 15px "Chakra Petch",sans-serif;text-decoration:none}.skoolbtn:active{transform:translateY(1px)}
+.skoolbtn{background:#ffd21f}
+.sharebtn{border-color:var(--accent,#ffd21f)}.shareimg{display:block;width:100%;max-width:360px;margin:12px auto 0;border-radius:12px;border:1px solid #2a2d38}#awShareBox,#rankShareBox{text-align:center}
+#award .mcard{max-height:92vh;overflow-y:auto}
+/* Crest motion, Japanese style: brush strokes, seigaiha ripples, wind ribbons, drifting clouds, hanko stamp, falling petals, ink ring */
+.mo,.iris,.fx{transform-box:fill-box;transform-origin:50% 50%}
+.mo-comm{transform-origin:50% 85%}
+.fx{opacity:0}
+.shade{transform:translateX(var(--s,8px))}.corona{opacity:0}.ecl{opacity:0}
+@keyframes blink{0%,30%,40%,100%{transform:scaleY(1)}35%{transform:scaleY(.08)}}
+@keyframes look{0%,45%,100%{transform:translateX(0)}55%,65%{transform:translateX(-22%)}75%,85%{transform:translateX(22%)}}
+@keyframes brush{0%,25%{opacity:0;stroke-dasharray:0 120}35%{opacity:1}55%{stroke-dasharray:120 0;opacity:1}80%,100%{stroke-dasharray:120 0;opacity:0}}
+@keyframes fanOpen{0%{transform:scaleX(.18) rotate(0)}22%{transform:scaleX(1.08)}30%{transform:scaleX(1) rotate(-6deg)}38%{transform:rotate(5deg)}46%,100%{transform:scaleX(1) rotate(0)}}
+@keyframes ripple{0%{opacity:0;transform:scale(.4)}15%{opacity:.9}60%,100%{opacity:0;transform:scale(1.5)}}
+@keyframes quiver{0%,100%{transform:translate(0,0)}25%{transform:translate(-1.2px,-.6px)}50%{transform:translate(1.2px,0)}75%{transform:translate(-.6px,.8px)}}
+@keyframes gust{0%{stroke-dasharray:0 90;opacity:0;transform:translateY(6px)}20%{opacity:1}55%{stroke-dasharray:90 0;opacity:1}100%{stroke-dasharray:90 0;opacity:0;transform:translateY(-8px)}}
+@keyframes eclipse{0%{transform:translateX(var(--s,8px))}18%,28%{transform:translateX(var(--a,78px))}88%,100%{transform:translateX(var(--s,8px))}}
+@keyframes corona{0%,12%,34%,100%{opacity:0}18%,28%{opacity:.7}}
+@keyframes eclOn{0%,100%{opacity:0}3%,97%{opacity:1}}@keyframes origOff{0%,100%{opacity:1}3%,97%{opacity:0}}
+@keyframes drift{0%{opacity:0;transform:translateX(-30px)}20%,75%{opacity:1}100%{opacity:0;transform:translateX(38px)}}
+@keyframes stamp{0%{transform:scale(1.45) rotate(-12deg);opacity:.2}28%{transform:scale(.88,.92) rotate(2deg);opacity:1}38%{transform:scale(1.06,.97) rotate(0)}48%,100%{transform:scale(1)}}
+@keyframes inkRing{0%,24%{opacity:0;transform:scale(.8)}30%{opacity:.9}70%,100%{opacity:0;transform:scale(1.35)}}
+@keyframes bloom{0%{transform:rotate(0) scale(1)}35%{transform:rotate(-14deg) scale(.86)}70%,100%{transform:rotate(72deg) scale(1)}}
+@keyframes scatter{0%,25%{opacity:0;transform:translate(0,0) rotate(0) scale(.5)}35%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 14px)) rotate(var(--r)) scale(1)}}
+@keyframes tomoeSpin{0%{transform:rotate(0)}70%,100%{transform:rotate(360deg)}}
+@keyframes trail{0%{opacity:0;stroke-dasharray:0 280}10%{opacity:.9}60%{stroke-dasharray:280 0;opacity:.7}100%{stroke-dasharray:280 0;opacity:0}}
+.cls svg{transition:transform .25s ease,filter .25s ease}
+.motion .mo-comm{animation:fanOpen 2.2s cubic-bezier(.3,.7,.3,1)}
+.motion .mo-ev > g{animation:quiver .5s linear 4}
+.motion .mo-ev .r1{animation:gust 1.8s ease-out}
+.motion .mo-ev .r2{animation:gust 1.8s ease-out .3s}
+.motion .mo-ev .r3{animation:gust 1.8s ease-out .6s}
+.motion .mo-ev .r4{animation:gust 1.8s ease-out .9s}
+.motion .mo-ref .shade{animation:eclipse 4s ease-in-out}
+.motion .mo-ref .corona{animation:corona 4s ease-in-out}
+.motion .mo-ref .ecl{animation:eclOn 4s linear}
+.motion .mo-ref .orig{animation:origOff 4s linear}
+.motion .mo-ref .cloud{animation:drift 4s ease-in-out}
+@media (hover:hover){.cls:hover svg{transform:translateY(-3px) scale(1.1);filter:drop-shadow(0 0 8px var(--cc))}
+ .cls:hover .mo-comm,.pvbox .ladder li:hover .mo-comm{animation:fanOpen 2.2s cubic-bezier(.3,.7,.3,1) infinite}
+ .cls:hover .mo-ev > g,.pvbox .ladder li:hover .mo-ev > g{animation:quiver .5s linear infinite}
+ .cls:hover .mo-ev .r1,.pvbox .ladder li:hover .mo-ev .r1{animation:gust 1.8s ease-out infinite}
+ .cls:hover .mo-ev .r2,.pvbox .ladder li:hover .mo-ev .r2{animation:gust 1.8s ease-out .3s infinite}
+ .cls:hover .mo-ev .r3,.pvbox .ladder li:hover .mo-ev .r3{animation:gust 1.8s ease-out .6s infinite}
+ .cls:hover .mo-ev .r4,.pvbox .ladder li:hover .mo-ev .r4{animation:gust 1.8s ease-out .9s infinite}
+ .cls:hover .mo-ref .shade,.pvbox .ladder li:hover .mo-ref .shade{animation:eclipse 4s ease-in-out infinite}
+ .cls:hover .mo-ref .corona,.pvbox .ladder li:hover .mo-ref .corona{animation:corona 4s ease-in-out infinite}
+ .cls:hover .mo-ref .ecl,.pvbox .ladder li:hover .mo-ref .ecl{animation:eclOn 4s linear infinite}
+ .cls:hover .mo-ref .orig,.pvbox .ladder li:hover .mo-ref .orig{animation:origOff 4s linear infinite}
+ .cls:hover .mo-ref .cloud,.pvbox .ladder li:hover .mo-ref .cloud{animation:drift 4s ease-in-out infinite}
+}
+@keyframes kira{0%{opacity:0;transform:scale(0) rotate(0)}8%{opacity:1;transform:scale(1.3) rotate(45deg)}20%{opacity:1;transform:scale(.9) rotate(90deg)}32%,100%{opacity:0;transform:scale(0) rotate(135deg)}}
+@keyframes burstOut{0%,30%{opacity:0;transform:scale(.6)}36%{opacity:1}55%,100%{opacity:0;transform:scale(1.2)}}
+@keyframes burstOut2{0%,18%{opacity:0;transform:scale(.6)}22%{opacity:1}45%,100%{opacity:0;transform:scale(1.25)}}
+@keyframes speed{0%,10%{opacity:0;stroke-dasharray:0 60}20%{opacity:1}35%{stroke-dasharray:60 0;opacity:1}55%,100%{opacity:0;stroke-dasharray:60 0}}
+@keyframes slam{0%{transform:scale(1.7);opacity:0}18%{transform:scale(.82,.9);opacity:1}24%{transform:translate(-2px,1px) scale(1.06)}28%{transform:translate(2px,-1px)}32%{transform:translate(-1px,0)}38%,100%{transform:translate(0) scale(1)}}
+@keyframes popBloom{0%{transform:scale(1)}15%{transform:scale(.7,.8)}35%{transform:scale(1.25,1.15) rotate(36deg)}50%,100%{transform:scale(1) rotate(72deg)}}
+@keyframes whirl{0%{transform:rotate(0)}15%{transform:rotate(-25deg)}60%,100%{transform:rotate(720deg)}}
+@keyframes smear{0%,15%{opacity:0}22%,50%{opacity:.85}62%,100%{opacity:0}}
+@media (hover:hover){
+}
+@keyframes aura{0%,20%{opacity:0;transform:scale(.85)}30%{opacity:.9;transform:scale(1)}36%{transform:scale(1.04,.97)}42%{transform:scale(.98,1.04)}48%{transform:scale(1.03,.98)}54%{opacity:.9;transform:scale(1)}75%,100%{opacity:0;transform:scale(1.1)}}
+@keyframes aura2{0%,24%{opacity:0;transform:scale(.9)}34%{opacity:.7;transform:scale(1.03,.96)}40%{transform:scale(.97,1.05)}46%{transform:scale(1.04,.97)}58%{opacity:.6}78%,100%{opacity:0;transform:scale(1.08)}}
+@keyframes slash{0%,12%{opacity:0;stroke-dasharray:0 120;transform:translateY(8px)}20%{opacity:1}34%{stroke-dasharray:120 0}55%,100%{opacity:0;stroke-dasharray:120 0;transform:translateY(-12px)}}
+@keyframes blow{0%,15%{opacity:0;transform:translate(0,0) rotate(0)}25%{opacity:1}70%,100%{opacity:0;transform:translate(var(--dx),-16px) rotate(320deg)}}
+@keyframes summon{0%,22%{opacity:0;transform:scale(.6)}30%{opacity:1;transform:scale(1.12)}38%,100%{opacity:1;transform:scale(1)}}
+@keyframes poof{0%{opacity:0;transform:scale(0)}10%{opacity:1;transform:scale(1.1)}28%{opacity:1;transform:scale(1.25)}45%,100%{opacity:0;transform:scale(1.6)}}
+@keyframes whirlwind{0%{opacity:0;transform:rotate(0) scale(.3)}20%{opacity:1}65%{opacity:.9;transform:rotate(420deg) scale(1.15)}85%,100%{opacity:0;transform:rotate(540deg) scale(1.35)}}
+@keyframes orb{0%,8%{opacity:0;transform:rotate(0) scale(.6)}20%{opacity:.9;transform:scale(1)}65%{opacity:.9}80%,100%{opacity:0;transform:rotate(900deg) scale(1.15)}}
+@keyframes orbRev{0%,8%{opacity:0;transform:rotate(0) scale(.6)}20%{opacity:.8;transform:scale(1)}65%{opacity:.8}80%,100%{opacity:0;transform:rotate(-900deg) scale(1.15)}}
+.motion .mo-comm .slash{animation:slash 2.2s ease-out}
+.motion .mo-comm .leaf{animation:blow 2.2s ease-out}
+.motion .mo-know{animation:popBloom 2s cubic-bezier(.3,1.6,.5,1)}
+.motion .mo-know .whirl{animation:whirlwind 2s ease-in-out}
+.motion .mo-all{animation:whirl 2s cubic-bezier(.6,0,.2,1)}
+.motion .mo-all .orb{animation:orb 2s linear}
+.motion .mo-all .o2{animation:orbRev 2s linear}
+@media (hover:hover){
+ .cls:hover .mo-comm .slash,.pvbox .ladder li:hover .mo-comm .slash{animation:slash 2.2s ease-out infinite}
+ .cls:hover .mo-comm .leaf,.pvbox .ladder li:hover .mo-comm .leaf{animation:blow 2.2s ease-out infinite}
+ .cls:hover .mo-know,.pvbox .ladder li:hover .mo-know{animation:popBloom 2s cubic-bezier(.3,1.6,.5,1) infinite}
+ .cls:hover .mo-know .whirl,.pvbox .ladder li:hover .mo-know .whirl{animation:whirlwind 2s ease-in-out infinite}
+ .cls:hover .mo-all,.pvbox .ladder li:hover .mo-all{animation:whirl 2s cubic-bezier(.6,0,.2,1) infinite}
+ .cls:hover .mo-all .orb,.pvbox .ladder li:hover .mo-all .orb{animation:orb 2s linear infinite}
+ .cls:hover .mo-all .o2,.pvbox .ladder li:hover .mo-all .o2{animation:orbRev 2s linear infinite}
+}
+@keyframes eyeOpen{0%,10%{transform:scaleY(.06)}16%{transform:scaleY(1.25)}21%,100%{transform:scaleY(1)}}
+@keyframes echo{0%,14%{opacity:0;transform:scale(2.3)}17%{opacity:.55}34%,100%{opacity:0;transform:scale(1)}}
+@keyframes echo2{0%,19%{opacity:0;transform:scale(1.9)}22%{opacity:.45}38%,100%{opacity:0;transform:scale(1)}}
+@keyframes echo3{0%,24%{opacity:0;transform:scale(1.5)}27%{opacity:.35}42%,100%{opacity:0;transform:scale(1)}}
+@keyframes eyeZoom{0%,42%{transform:scale(1)}48%{transform:scale(1.5)}51%{transform:translate(-1.5px,1px) scale(1.48)}54%{transform:translate(1.5px,-1px) scale(1.5)}57%,70%{transform:translate(0) scale(1.5)}82%,100%{transform:scale(1)}}
+@keyframes zoomLines{0%,43%{opacity:0;transform:scale(1.5)}48%{opacity:1;transform:scale(1)}62%{opacity:.8}75%,100%{opacity:0;transform:scale(.9)}}
+.motion .mo-cr .lid{animation:eyeOpen 2.8s ease-out}
+.motion .mo-cr .e1{animation:echo 2.8s ease-out}
+.motion .mo-cr .e2{animation:echo2 2.8s ease-out}
+.motion .mo-cr .e3{animation:echo3 2.8s ease-out}
+@media (hover:hover){
+ .cls:hover .mo-cr .lid,.pvbox .ladder li:hover .mo-cr .lid{animation:eyeOpen 2.8s ease-out infinite}
+ .cls:hover .mo-cr .e1,.pvbox .ladder li:hover .mo-cr .e1{animation:echo 2.8s ease-out infinite}
+ .cls:hover .mo-cr .e2,.pvbox .ladder li:hover .mo-cr .e2{animation:echo2 2.8s ease-out infinite}
+ .cls:hover .mo-cr .e3,.pvbox .ladder li:hover .mo-cr .e3{animation:echo3 2.8s ease-out infinite}
+}
+.lid{transform-box:fill-box;transform-origin:50% 50%}
+@keyframes fitIn{0%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.6)}12%{opacity:1}38%,100%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}
+@keyframes clack{0%,42%{transform:scale(1)}47%{transform:scale(1.08)}53%{transform:scale(.97)}58%,100%{transform:scale(1)}}
+.piece{transform-box:fill-box;transform-origin:50% 50%}
+.motion .mo-eth .piece{animation:fitIn 2.6s cubic-bezier(.2,.9,.3,1)}
+.motion .mo-eth{animation:clack 2.6s ease-out}
+@media (hover:hover){
+ .cls:hover .mo-eth .piece,.pvbox .ladder li:hover .mo-eth .piece{animation:fitIn 2.6s cubic-bezier(.2,.9,.3,1) infinite}
+ .cls:hover .mo-eth,.pvbox .ladder li:hover .mo-eth{animation:clack 2.6s ease-out infinite}
+}
+.cls[data-flip="1"] svg{filter:drop-shadow(0 0 10px var(--cc))}
+.cls:active svg{transform:scale(.92)}
+.cls{--cloudbg:#10121a}.awbadge{--cloudbg:#0f1119}
+@media (prefers-reduced-motion:reduce){.mo,.mo *{animation:none!important}}
+.namebtn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;min-height:0;min-width:0;margin-left:6px;padding:0;font-size:13px;line-height:1;border-radius:50%;vertical-align:middle;opacity:.55;border:1px solid var(--line,#2a2d38);background:transparent}.namebtn:hover{opacity:1}
+.obwrap{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,6,10,.72)}.obwrap[hidden]{display:none}
+.obcard{width:min(440px,100%);max-height:90vh;overflow-y:auto;background:#12141d;border:1px solid #2a2d38;border-radius:18px;padding:22px;box-shadow:0 20px 60px #000a}
+.obcard input{width:100%;box-sizing:border-box;font-size:17px;padding:12px 14px;border-radius:12px}
+.obegg{display:flex;justify-content:center;color:#eef0f6}.obegg svg{width:72px;height:72px}
+.faq{border-top:1px solid #2a2d38;padding:10px 0}.faq summary{cursor:pointer;font-weight:600}.faq p{margin:8px 0 0;color:var(--dim,#a6abbb);line-height:1.55}
+.helpbtn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;width:48px;height:48px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:#12141d;color:#ffd21f;border:2px solid #ffd21f;box-shadow:0 6px 20px #0008}
+#tour{position:fixed;inset:0;z-index:60}#tour[hidden]{display:none}#tour .tblock{position:absolute;inset:0}
+#tour .thole{position:fixed;border-radius:14px;box-shadow:0 0 0 200vmax rgba(5,6,10,.78);border:2px solid #ffd21f;pointer-events:none;transition:all .3s ease}
+#tour .ttip{position:fixed;background:#12141d;border:1px solid #ffd21f;border-radius:14px;padding:14px 16px;line-height:1.55;box-shadow:0 12px 40px #000c;transition:top .3s ease,left .3s ease}
+.tdots{display:flex;gap:5px}.tdots i{width:7px;height:7px;border-radius:50%;background:#3a3d48}.tdots i.on{background:#ffd21f}
+@media (prefers-reduced-motion:reduce){#tour .thole,#tour .ttip{transition:none}}
+.scroll .sr,.scroll .sp,.scroll .sl,.scroll .tie{transition:transform .38s cubic-bezier(.3,.8,.3,1),opacity .3s ease}
+.scroll .sp{transform-box:fill-box;transform-origin:50% 50%;transform:scaleX(0)}.scroll .sl{opacity:0}
+.helpbtn.open .scroll .st{transform:translateX(-9px)}.helpbtn.open .scroll .sb{transform:translateX(9px)}
+.helpbtn.open .scroll .sp{transform:scaleX(1)}.helpbtn.open .scroll .sl{opacity:1;transition-delay:.15s}.helpbtn.open .scroll .tie{opacity:0;transform:translateY(5px)}
+@media (hover:hover){.helpbtn:hover .scroll .st{transform:translateX(-9px)}.helpbtn:hover .scroll .sb{transform:translateX(9px)}.helpbtn:hover .scroll .sp{transform:scaleX(1)}.helpbtn:hover .scroll .sl{opacity:1;transition-delay:.15s}.helpbtn:hover .scroll .tie{opacity:0;transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){.scroll *{transition:none!important}}
+.tagline{margin:4px 0 0;font:500 13px "Chakra Petch",sans-serif;letter-spacing:.08em;color:var(--dim,#8a8fa3)}
+.hinfo{display:flex;align-items:center;gap:8px}
+.infobtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:none;background:transparent;color:var(--dim,#8a8fa3);cursor:pointer}
+.infobtn:hover,.infobtn[aria-expanded="true"]{color:#ffd21f}
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}.more>*{overflow:hidden;margin:0}.more.open{grid-template-rows:1fr}.more.open>*{margin:-4px 0 14px}
+.more{grid-template-rows:0fr}.more>p+p{display:none}.more.open>p+p{display:block}
+.note{display:flex;gap:8px;align-items:flex-start;margin:-2px 0 14px;font-size:13px;color:#ffb3a8}.note::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;font:700 11px sans-serif;margin-top:1px}
+#help h3{margin:16px 0 8px;font-size:16px}#help .steps li{font-size:14px}
+@media (prefers-reduced-motion:reduce){.more{transition:none}}
+/* Newcomer egg: wobbles now and then, the shine twinkles: "about to hatch" */
+.egg{transform-box:fill-box;transform-origin:50% 92%;animation:eggWobble 5s ease-in-out infinite}
+.glint{transform-box:fill-box;transform-origin:50% 50%;animation:eggGlint 5s ease-in-out infinite}
+@keyframes eggWobble{0%,60%,100%{transform:rotate(0)}64%{transform:rotate(-11deg)}68%{transform:rotate(9deg)}72%{transform:rotate(-7deg) translateY(-1px)}76%{transform:rotate(5deg)}80%{transform:rotate(-2deg)}84%{transform:rotate(0)}}
+@keyframes eggGlint{0%,20%,100%{transform:scale(1) rotate(0);opacity:1}28%{transform:scale(1.8) rotate(45deg);opacity:1}36%{transform:scale(.6) rotate(90deg);opacity:.5}44%{transform:scale(1) rotate(90deg);opacity:1}}
+@media (hover:hover){.rankrow:hover .egg,#stats:hover .egg{animation-duration:1.6s}.rankrow:hover .glint,#stats:hover .glint{animation-duration:1.6s}}
+@media (prefers-reduced-motion:reduce){.egg,.glint{animation:none!important}}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:80;padding:12px 22px;border-radius:30px;background:#ffd21f;color:#0b0c10;font:700 15px "Chakra Petch","Noto Sans TC",sans-serif;box-shadow:0 8px 30px #0008;transition:transform .4s cubic-bezier(.3,1.4,.5,1)}.toast.show{transform:translate(-50%,0)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
+.slot{display:grid;justify-items:center;text-align:center;gap:4px;padding:14px 8px;border:1px dashed var(--line);border-radius:14px;opacity:.7}
+.slot.got{opacity:1;border-style:solid;border-color:rgba(255,210,31,.45);background:rgba(255,210,31,.05)}
+.slot b{font:600 13px "Chakra Petch",sans-serif}.slot small{color:var(--dim);font-size:12px}
+@media(prefers-reduced-motion:reduce){.spin,.ringout,.badge.pop,.awbadge{animation:none}}
+.savebtn{position:relative;align-self:center}.langbtn{align-self:center;min-width:52px;padding:0 12px}.dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 0 2px var(--bg)}
+.confirm{display:none;margin-top:10px;padding:12px;border:1px solid #ff3b3b;border-radius:10px}
+.confirm.show{display:block}
+
+@media(max-width:600px){.stat b{font-size:24px}}
+@media(prefers-reduced-motion:no-preference){.lit .core{animation:pulse 3s ease-in-out infinite}@keyframes pulse{50%{opacity:.82}}}
+
+/* ===== Responsive layout: phone / tablet / desktop, plus installed-app mode ===== */
+header.band,.layout{max-width:1640px;margin-inline:auto}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+/* Phone */
+@media (max-width:639px){
+ h1{font-size:clamp(24px,7vw,32px)}
+ header.band{gap:12px;padding-top:max(18px,env(safe-area-inset-top))}
+ .stats{gap:14px 20px;width:100%}.stat b{font-size:22px}.stat span{font-size:12px}
+ .stats .langbtn,.stats .savebtn{min-height:40px}
+ .band{padding-top:14px;padding-bottom:14px}
+ .card{padding:16px;border-radius:12px}
+ h2{font-size:20px}
+ .chips{margin-bottom:2px}
+ .modal{align-items:flex-end;padding:0}
+ .modal .mcard{width:100%;max-width:none;max-height:88vh;overflow-y:auto;border-radius:18px 18px 0 0;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+ .obwrap{align-items:flex-end;padding:0}.obcard{border-radius:18px 18px 0 0;padding-bottom:max(22px,env(safe-area-inset-bottom))}
+ .classes{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+/* Tablet */
+@media (min-width:640px) and (max-width:1099px){
+ .main .tree{max-width:min(860px,100%)}
+ .layout{display:grid;grid-template-columns:1fr 1fr;column-gap:0}
+ .layout>.main,.layout>.rank{grid-column:1/-1}
+ .layout>.save{grid-column:1/-1}
+}
+@media (min-width:900px) and (max-width:1099px){.layout>.save .card{max-width:760px;margin:0 auto}}
+/* Desktop: tree on the left stays in view, panels scroll on the right */
+@media (min-width:1100px){
+ .layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,30vw,460px);align-items:start}
+ .layout>.main{grid-column:1;grid-row:1/span 3;position:sticky;top:0;padding-right:12px}
+ .layout>.main .tree{max-width:min(100%,calc(100vh - 150px));margin:0 auto}
+ .layout>.side{grid-column:2;padding-left:0}
+ .layout>.rank{padding-top:clamp(20px,3vw,40px)}
+ .layout>.save{padding-top:0}
+ .classes{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ header.band{padding-bottom:4px}
+}
+@media (min-width:1600px){.layout{grid-template-columns:minmax(0,1fr) 500px}}
+/* Short landscape phones / tablets */
+@media (max-height:520px) and (orientation:landscape){.layout>.main .tree{max-width:min(100%,calc(100vh - 40px))}}
+/* Installed as an app (home screen / desktop install) */
+@media (display-mode:standalone),(display-mode:fullscreen){
+ header.band{padding-top:max(20px,env(safe-area-inset-top))}
+ body{overscroll-behavior-y:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+ input,textarea,.faq p,.muted{-webkit-user-select:text;user-select:text}
+ .a2hs{display:none!important}
+ .helpbtn{bottom:calc(20px + env(safe-area-inset-bottom))}
+}
+html.installed .a2hs{display:none!important}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <h1 id="ttl">Physio Skill Tree</h1>
+    <p class="tagline">Finish a module · Enter its code · Light up a skill</p>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="layout">
+<section class="band main">
+  <div class="chips" id="chips" role="group" aria-label="Show a course on the tree"></div><p class="muted" id="showing" style="margin:2px 0 0;min-height:22px"></p>
+  <div class="tree" id="treeBox"><svg id="tree" viewBox="0 0 1300 1300" role="img" aria-label="Skill tree. Select a skill to open it."></svg></div>
+  
+</section>
+
+<section class="band side rank"><div class="card"><h2 class="hinfo">Rank and badges<button type="button" class="infobtn" aria-expanded="false" aria-controls="rankMore" aria-label="More info"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="6.2" r="1.2" fill="currentColor"/><path d="M10 9v5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></h2><div class="more" id="rankMore"><p class="muted">Your rank is your class plus your tier. Complete every module in a course to earn its badge; badges raise your tier.</p></div><div id="badgeCase"></div></div></section>
+
+<div id="growTpl" hidden><h3>How your tree grows</h3><ol class="steps" style="grid-template-columns:1fr">
+      <li><b>1 · Do a module</b>Watch it and post the homework in the community, as usual.</li>
+      <li><b>2 · Enter its code</b>Each module ends with a code. Tap the skill on the tree and enter it there. Finish every module to complete the course.</li>
+      <li><b>3 · Level up</b>Foundation courses take skills to LV1, intermediate to LV2, advanced to LV3. When a later course revisits a skill, it levels up.</li>
+      <li><b>4 · Earn badges</b>Complete every module in a course to win its badge. Badges raise your tier; the branch you grow most sets your class.</li>
+      <li><b>5 · Share it</b>Copy your summary into your homework post. Likes raise your Skool level and open the next course.</li>
+    </ol></div>
+<section class="band side save">
+  <div class="card">
+    <h2 class="hinfo">Share and save<button type="button" class="infobtn" aria-expanded="false" aria-controls="saveMore" aria-label="More info"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="6.2" r="1.2" fill="currentColor"/><path d="M10 9v5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></h2>
+    <p class="note">Saved on this device only. Copy your progress code before changing phones.</p>
+    <div class="more" id="saveMore"><p class="muted">Your progress is saved on this device only. Switching phones, using another browser or clearing your browser data will lose it, so copy your progress code and keep it in LINE, your notes or an email to yourself.</p><p class="muted a2hs">Tip: on your phone, use your browser's Share menu → <b>Add to Home Screen</b> to open your tree like an app.</p></div>
+    <div class="row"><button class="go" id="copySum" type="button">Copy my tree summary</button><button id="copyCode" type="button">Copy progress code</button></div>
+    <p class="msg" id="shareMsg"></p>
+    <label for="restore">Moving device? Paste your progress code</label>
+    <textarea id="restore" placeholder="PST4.…"></textarea>
+    <div class="row"><button id="doRestore" type="button">Restore</button><button id="reset" type="button">Reset</button></div>
+    <div class="confirm" id="confirm"><p style="margin:0 0 8px">Clear all progress on this device?</p><div class="row" style="margin:0"><button id="yesReset" type="button">Yes, clear it</button><button id="noReset" type="button">Keep it</button></div></div>
+  </div>
+</section>
+</div>
+
+<div class="modal" id="remind" hidden style="z-index:40"><div class="mcard" role="dialog" aria-modal="true" aria-labelledby="rmTitle"><div id="rmBody"></div></div></div>
+<div class="modal" id="award" hidden style="z-index:30"><div class="mcard" role="dialog" aria-modal="true" aria-labelledby="awTitle"><div id="awBody"></div></div></div>
+<div class="modal" id="modal" hidden><div class="mcard" role="dialog" aria-modal="true" aria-labelledby="mTitle"><button class="x" id="mClose" type="button" aria-label="Close">&times;</button><div id="mBody"></div></div></div>
+
+<script>
+{
+const W=1300,CX=650,CY=650,D=Math.PI/180;
+const P=(r,deg)=>({x:CX+r*Math.cos(deg*D),y:CY+r*Math.sin(deg*D)});
+/* Branches around the hub: centre angle (degrees, -90 = up) and width */
+const BR=[
+ {id:'cr',name:'Clinical reasoning',c:'#ffd21f',a:-90,span:120},
+ {id:'ev',name:'Evidence',c:'#5c9dff',a:-6,span:48},
+ {id:'ref',name:'Reflection',c:'#34f58a',a:42,span:48},
+ {id:'comm',name:'Communication',c:'#2ee6ff',a:90,span:48},
+ {id:'eth',name:'Ethics',c:'#b48cff',a:138,span:48},
+ {id:'know',name:'Knowledge',c:'#ff8a3d',a:186,span:48}];
+const CR=BR[0],CRA=CR.a,LVN=['','Foundation','Intermediate','Advanced'];
+/* COURSE MAP. Each course is a cluster of skills (one per module).
+   r,a: where a planned cluster sits (distance from the hub, angle offset in the branch). from: the course(s) it grows out of.
+   A component that a later course revisits lists that course too, at the higher level. */
+const COURSES=[
+ {id:'CR1',title:'Making Thinking Visible: Intro to Clinical Reasoning',lvl:1,status:'live',code:'THINK-CR1',from:[]},
+ {id:'CR2',title:'Coming soon',lvl:1,status:'planned',pts:[[465,-38],[525,-47]],from:['CR1']},
+ {id:'CR3',title:'Coming soon',lvl:1,status:'planned',pts:[[475,-14],[540,-17]],from:['CR1']},
+ {id:'CR4',title:'Coming soon',lvl:1,status:'planned',pts:[[475,14],[540,17]],from:['CR1']},
+ {id:'CR5',title:'Coming soon',lvl:1,status:'planned',pts:[[465,38],[525,47]],from:['CR1']},
+ {id:'CR6',title:'Coming soon',lvl:2,status:'planned',pts:[[560,-28],[605,-36]],from:['CR2','CR3']},
+ {id:'CR7',title:'Coming soon',lvl:2,status:'planned',pts:[[560,28],[605,36]],from:['CR4','CR5']},
+ {id:'CR8',title:'Coming soon',lvl:3,status:'planned',pts:[[560,0],[605,0]],from:['CR6','CR7']}];
+/* Each component is a skill. id, abbreviation, module it is taught in, skill name, r, angle offset, parents, revisited in [course, level], Sole 2019 Table 2 link, description */
+const COMP=[
+ ["what", "Lens", "M1 · What is clinical reasoning?", "Reasoning Lens", 125, 0, [], [], "Theme 1: ongoing, collaborative, complex, systematic, intuitive", "Explain what clinical reasoning is and zoom in or out to the right level for the case."],
+ ["refl", "Dbf", "M2 · Reflect in 3 minutes", "Case Debrief", 175, -22, ["what"], [], "Theme 3: awareness of one's own thinking; knowledge about oneself", "Turn one patient into a lesson with a 3-minute What? So what? Now what? reflection."],
+ ["asp", "Asp", "M3 · The many aspects of reasoning", "Many-Angle View", 175, 22, ["what"], [], "Theme 1: complex and multifaceted; Theme 2: decision-making", "See one case from every angle of reasoning and notice the ones you skip."],
+ ["phron", "Wis", "M4 · Why knowing more isn't enough", "Know-to-Do", 225, -38, ["refl"], [["CR6", 2]], "Theme 4: knowledge and its organisation; Theme 3: reflection-in-action", "Turn what you know into the right decision for this patient, not just more facts."],
+ ["swamp", "Swp", "M5 · The swamp: why real patients are messy", "Terrain Reader", 225, 44, ["asp"], [], "Theme 1: complex and uncertain; Theme 2: problem-solving", "Tell a high-ground problem from a swamp and match your reasoning to it."],
+ ["elem", "Elm", "M6 · The anatomy of reasoning", "Element Spotter", 225, 6, ["asp"], [], "Theme 3: critical thinking; identifying assumptions", "Take any decision apart into its eight elements and catch the hidden assumption."],
+ ["patient", "Pt", "M7 · Your patient reasons too", "Patient Lens", 272, -30, ["phron", "elem"], [], "Theme 1: collaborative; Theme 2: shared decision-making", "Map your patient's reasoning and close the gap between their goals and yours."],
+ ["hcat", "Inf", "M8 · The physiology of reasoning", "Hypothesis Builder", 272, 6, ["elem"], [], "Theme 2: formulating, confirming and negating hypotheses", "Run the full inference cycle (abduction, deduction, induction) to test your hypotheses."],
+ ["fast", "Dual", "M9 · Fast and slow thinking", "Dual-Speed Thinking", 320, 26, ["hcat", "swamp"], [["CR8", 3]], "Theme 2: pattern recognition; Theme 3: critical thinking", "Use your quick impression, then check it with what you know."],
+ ["bias", "Bias", "M10 · When reasoning goes wrong", "Bias Radar", 320, -12, ["hcat"], [], "Theme 3: critical thinking; recognising bias", "Spot common biases and ask \"What else could this be?\" before you commit."],
+ ["strat", "Tac", "M11 · Reasoning strategies in action", "Tactical Reasoning", 367, 0, ["bias", "fast", "patient"], [["CR8", 3]], "Theme 2: decision-making, problem-solving", "Pick the right reasoning strategy at each turn of a patient's care."],
+ ["whole", "All", "M12 · Putting it all together", "Visible Thinker", 412, 0, ["strat"], [], "Theme 3: awareness of one's own thinking; all themes together", "Run a whole case through every layer and pick the habits that keep you improving."]
+].map(a=>({id:a[0],ab:a[1],mod:a[2],name:a[3],r:a[4],a:a[5],p:a[6],re:a[7],sole:a[8],desc:a[9],c:'CR1'}));
+/* Levelled-up names: what each skill becomes at LV2 and LV3 */
+const UP={"what": ["Sharpened Lens", "Expert's Lens"], "refl": ["Reflective Loop", "Self-Calibration"], "asp": ["Panoramic Reasoning", "Full-Spectrum Reasoner"], "phron": ["Practical Wisdom", "Seasoned Judgement"], "elem": ["Assumption Hunter", "Thought Architect"], "swamp": ["Swamp Navigator", "Complexity Master"], "patient": ["Purpose Matcher", "Shared Mind"], "hcat": ["Inference Cycler", "Differential Master"], "fast": ["Impression Checker", "Calibrated Intuition"], "bias": ["What-Else Reflex", "Bias Shield"], "strat": ["Strategy Dials", "Adaptive Expertise"], "whole": ["Deliberate Practitioner", "Reasoning Mentor"]};
+COMP.forEach(s=>s.names=[s.name,...(UP[s.id]||[s.name+' II',s.name+' III'])]);
+/* Module codes: the last lesson of each module shows its code. Later courses that revisit a skill get their own codes, keyed course:skill. */
+/* Module codes are stored only as SHA-256 fingerprints of 'pst|CODE', so the real codes can't be read from the page source. */
+const codeHash=async v=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pst|'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+/* Skool links: paste each module's lesson URL into url:''. SKOOL_COURSE is the fallback (course page) for modules with no link yet. Empty = no button. */
+const SKOOL_COURSE={CR1:''};
+const MODS=[
+{h:'b5262a1ff17faf7c0644bdabf63a69bd1e72ff352a9a9eb6ea0794042b72c596',url:'',c:'CR1',id:'what'},{h:'5b37f5308fb2fa989d268c53bdadb8fba27ba9d0b208632a990542beab7ace8a',url:'',c:'CR1',id:'refl'},{h:'568984786bded8d5945fbefbe402958f25b8a1aa58f5109b74dfdbc6062e754f',url:'',c:'CR1',id:'asp'},{h:'124a09f3f75775c1561fd8811255a148d658e17ebed5519b1933bfced352be89',url:'',c:'CR1',id:'phron'},{h:'24add9e6c6e24e4a7cec03066af1d5b24ed5601e6a7f366322e7c1c97e491445',url:'',c:'CR1',id:'swamp'},{h:'19b775c6adf237d3486c497430ae1e1e6d145966eebecdf1d3854b8cdd760ece',url:'',c:'CR1',id:'elem'},{h:'41a332072f90ac038d7abfe7b91aa645913280c01bb63c63a9f92cefb968de78',url:'',c:'CR1',id:'patient'},{h:'5fb850f6fe87971caf255f54437bc2ab84f040efabb12923a68666e80bc512a9',url:'',c:'CR1',id:'hcat'},{h:'b035ba696fd72bf07a1b68cf1c78bc5aff90c81e99725af3d9a1cfaef6266efc',url:'',c:'CR1',id:'fast'},{h:'d0cd230ea475902a9bb8454664dfa9d605178019419379ae1de955bae3f09234',url:'',c:'CR1',id:'bias'},{h:'c8f790aee2dcfd416a42f006ecd517d89b186eb2df468b949298ce09395b12ad',url:'',c:'CR1',id:'strat'},{h:'537591bf1ca7678246457edb8961a624810804d304d84934359af102e4d2202f',url:'',c:'CR1',id:'whole'}];
+/* Icon set: one family, 24-unit grid, 2px round line. Reused for merch. */
+const ICON={
+ what:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L21 21"/><path d="M8 10.5h5M10.5 8v5"/>',
+ refl:'<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20.5 4v4.5H16"/><circle cx="12" cy="12" r="1.6"/>',
+ hard:'<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="M12 12l8-4.6M12 12v9.2M12 12L4 7.4" stroke-dasharray="2 2.4"/>',
+ models:'<path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/>',
+ hcat:'<path d="M9 3h6M10 3v6l-5.2 9.2A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.8L14 9V3"/><path d="M7.4 15h9.2"/>',
+ fast:'<path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4.5-5.5"/><circle cx="12" cy="17" r="1.4"/><path d="M6.5 11l1 1M12 7.5V9M17.5 11l-1 1"/>',
+ strat:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
+ asp:'<path d="M12 3.5L20 18.5H4z"/><path d="M1.5 10.5l6.5 1.8M16 12.3l6.5-2.3M16.6 14.4l6 1.6"/>',
+ phron:'<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"/>',
+ swamp:'<path d="M2 15.5c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 6 0"/><path d="M2 20c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 6 0"/><path d="M7 12V4M7 4.5l3 2.5M17 12V7.5"/>',
+ elem:'<circle cx="12" cy="12" r="2.6"/><circle cx="19.5" cy="12.0" r="1.3"/><circle cx="17.3" cy="17.3" r="1.3"/><circle cx="12.0" cy="19.5" r="1.3"/><circle cx="6.7" cy="17.3" r="1.3"/><circle cx="4.5" cy="12.0" r="1.3"/><circle cx="6.7" cy="6.7" r="1.3"/><circle cx="12.0" cy="4.5" r="1.3"/><circle cx="17.3" cy="6.7" r="1.3"/>',
+ patient:'<path d="M3 4.5h11v7H8.5L5 14.5v-3H3z"/><path d="M10.5 15.5h4l3.5 3v-3h3v-7h-4"/>',
+ bias:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.9-1.1 1.7v.5"/><path d="M12 17v.1"/>',
+ whole:'<path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/>'};
+const icon=(id,cls)=>`<svg class="${cls||'ico'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]||''}</svg>`;
+const nm=(s,l)=>s.names[Math.max(1,Math.min(3,l))-1];
+const srcOf=(s,l)=>{if(l===byC[s.c].lvl)return{c:s.c,mod:s.mod};const r=s.re.find(r=>r[1]===l);return r?{c:r[0]}:null};
+const KEY='pst-v3',byC=Object.fromEntries(COURSES.map(c=>[c.id,c])),byId=Object.fromEntries(COMP.map(s=>[s.id,s]));
+/* Badge collection: one badge per completed course. Ranks come from how many badges you hold. */
+const BADGES={CR1:{name:'Visible Mind Badge',icon:'what'}};
+/* RANK = class x tier. Class: the branch you have grown most (or All-rounder if fairly even). Tier: how far you have come. */
+const CLASSES={
+ cr:{cls:'Reasoner',tiers:['Sleuth','Detective','Strategist','Mastermind']},
+ comm:{cls:'Communicator',tiers:['Listener','Translator','Coach','Orator']},
+ know:{cls:'Sensei',tiers:['Pupil','Adept','Master','Sensei']},
+ ev:{cls:'Scholar',tiers:['Seeker','Researcher','Analyst','Scholar']},
+ ref:{cls:'Sage',tiers:['Watcher','Mirror','Seer','Sage']},
+ eth:{cls:'Guardian',tiers:['Keeper','Defender','Guardian','Paragon']},
+ all:{cls:'All-rounder',tiers:[],c:'#f4f4f6'}};
+const TDESC={"cr": ["Starting to spot clues in the patient's story and say your thinking out loud.", "Tracks several hypotheses at once and uses the exam to confirm or rule them out.", "Switches reasoning strategies to fit the case and catches your own biases.", "Stays clear-headed on complex cases and helps others think them through."], "comm": ["Listens for what matters to the patient before speaking.", "Turns clinical jargon into words patients understand.", "Guides patients and teams to shared decisions and helps change stick.", "Your words move people: patients, colleagues and the wider community."], "know": ["Building the foundations: anatomy, physiology and pain science.", "Connects what you know to the patient in front of you.", "Knowledge woven together; complex mechanisms explained clearly.", "Makes deep knowledge simple and passes it on."], "ev": ["Starting to ask: what does the evidence say?", "Finds and reads the research, and knows where to look.", "Appraises study quality and separates signal from noise.", "Blends evidence, clinical expertise and patient values into one."], "ref": ["Starting to pause and think after each session.", "Sees your own strengths and blind spots honestly.", "Reflects in the moment and adjusts as you treat.", "Reflection is a habit; you grow from every patient."], "eth": ["Knows the core principles of professional ethics.", "Sees everyone's interests clearly in a dilemma.", "Protects patient safety and choice, even under pressure.", "Leads by example as the team's ethical compass."], "all": ["Growing across branches, not just one path.", "Your branches start to link; you see patients from several angles.", "Skills mature evenly, ready for whatever the case brings.", "A complete physio, strong in every branch you've grown."]};for(const k in TDESC)if(CLASSES[k])CLASSES[k].tdesc=TDESC[k];
+const CDESC={"cr": "Sees the clues behind the patient's story. Builds hypotheses, tests them, and changes course when the evidence does. Crest: the eye, for clinical vision that sharpens with every case.", "comm": "Turns clinical thinking into words patients and teams can act on: listens first, explains clearly, coaches change. Crest: the fan, open to share, closed to listen.", "know": "Knows the body and pain in depth (anatomy, physiology, pain science) and can teach it simply. Crest: the plum blossom, first to bloom in winter, for knowledge built through patient study.", "ev": "Reads research with a critical eye and brings the best evidence into everyday care. Crest: the arrows, aimed at what really works.", "ref": "Learns from every patient by looking back honestly at what worked and what didn't. Crest: the moon, which reflects light and grows phase by phase.", "eth": "Protects patients' safety, dignity and choices, and holds the line when it's hard. Crest: the tortoise shell, a symbol of protection and long life.", "all": "Grows several branches evenly instead of one deep path. Crest: the tomoe, swirls in balance; the dots show how many branches you've grown."};for(const k in CDESC)if(CLASSES[k])CLASSES[k].desc=CDESC[k];
+/* All-rounder: named by how many branches are grown evenly, prefixed by tier */
+/* All-rounder: one family, named by how many branches are grown evenly (2-6) and by tier */
+const BREADTH={2:['Hybrid','Fusionist','Synergist','Catalyst'],3:['Wayfarer','Trailblazer','Pathfinder','Vanguard'],4:['Generalist','Polymath','Savant','Sovereign'],5:['Artisan','Maestro','Virtuoso','Titan'],6:['Explorer','Luminary','Oracle','Legend']};
+/* Class emblems: the inner symbol is the class and grows with each tier; the frame around it is the tier */
+const SB='<path d="M15 15l5.5 5.5"/>',BUB='<path d="M4 5h16v10H10l-5 4v-4H4z"/>',OPEN='<path d="M3 5.5c3-1.3 6-1.3 9 .8 3-2.1 6-2.1 9-.8v13c-3-1.3-6-1.3-9 .8-3-2.1-6-2.1-9-.8z"/><path d="M12 6.3v13.5"/>',
+ SCL='<path d="M12 4v15.5M8 19.5h8M5 7h14"/><path d="M5 7l-2.8 6.2h5.6zM19 7l-2.8 6.2h5.6z"/>',FLAG='<path d="M5 21V3"/><path d="M5 4h14l-3 4.5 3 4.5H5"/>',
+ FLAGSTAR='<path d="M10.5 6.2l.75 1.5 1.65.25-1.2 1.15.3 1.65-1.5-.8-1.5.8.3-1.65-1.2-1.15 1.65-.25z"/>',S4='<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>';
+const GLYPH={
+ cr:['<circle cx="10.5" cy="10.5" r="6"/>'+SB,'<circle cx="10.5" cy="10.5" r="6"/><circle cx="10.5" cy="10.5" r="1.5"/>'+SB,
+  '<circle cx="10.5" cy="10.5" r="6"/><path d="M10.5 6.8v7.4M6.8 10.5h7.4"/>'+SB,
+  '<circle cx="10.5" cy="10.5" r="6"/><path d="M10.5 6.8v7.4M6.8 10.5h7.4"/>'+SB+'<path d="M3.6 3.6L1.8 1.8M10.5 2.4V.4M2.4 10.5H.4"/>'],
+ comm:[BUB,BUB+'<path d="M8 10h8"/>','<path d="M3 4h12v8H8l-4 3v-3H3z"/><path d="M6.5 8h5"/><path d="M17.5 9H21v7h-1.5v3L16 16h-5v-2"/>',
+  '<path d="M3 5h13v10H9l-4 4v-4H3z"/><path d="M6.5 8.5h6M6.5 11.5h4"/><path d="M19 7.5a4 4 0 0 1 0 5M21.5 5.5a7 7 0 0 1 0 9"/>'],
+ ev:['<path d="M6 3h12v18H7.5A1.5 1.5 0 0 1 6 19.5z"/><path d="M6 19.5A1.5 1.5 0 0 1 7.5 18H18M9.5 7h5"/>',OPEN,
+  OPEN+'<path d="M5.5 9.3c1.6-.4 3-.3 4.3.3M5.5 12.3c1.6-.4 3-.3 4.3.3M14.2 9.6c1.3-.6 2.7-.7 4.3-.3M14.2 12.6c1.3-.6 2.7-.7 4.3-.3"/>',
+  '<path d="M5 3h14v5H5zM3.5 8h17v6h-17zM5 14h14v6.5H5z"/><path d="M8 5.5h4M6.5 11h5M8 17.2h4"/>'],
+ ref:['<path d="M15 3.5A9 9 0 1 0 15 20.5A7.5 9 0 0 1 15 3.5z"/>','<path d="M13 3.5A8.5 8.5 0 0 0 13 20.5z"/>',
+  '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 3.9A8.5 8.5 0 0 1 14.5 20.1A5 8.5 0 0 0 14.5 3.9z" fill="currentColor" fill-opacity=".45"/>',
+  '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="3" stroke-dasharray="1.5 1.8"/><path d="M12 1.5v2.8M12 19.7v2.8M1.5 12h2.8M19.7 12h2.8M4.6 4.6l2 2M17.4 17.4l2 2M4.6 19.4l2-2M17.4 6.6l2-2"/>'],
+ eth:['<path d="M12 4v15.5M8 19.5h8M5 7h14M5 7v4.5M19 7v4.5"/>',SCL,SCL+'<circle cx="12" cy="3.2" r="1.2"/><path d="M6 22h12"/>',
+  SCL+'<circle cx="12" cy="3.2" r="1.2"/><path d="M6 22h12M8.8 1.8l-1-1M15.2 1.8l1-1"/>'],
+ collab:['<path d="M6 21V3"/><path d="M6 4l11 4.5L6 13"/>',FLAG,FLAG+FLAGSTAR,FLAG+FLAGSTAR+'<path d="M1.5 21.5c2.2-1.6 4.8-1.6 7 0"/>'],
+ all:['<path d="M12 5.5l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z"/>',S4,
+  S4+'<path d="M6.2 6.2l2.6 2.6M17.8 6.2l-2.6 2.6M6.2 17.8l2.6-2.6M17.8 17.8l-2.6-2.6"/>',
+  S4+'<path d="M6.2 6.2l2.6 2.6M17.8 6.2l-2.6 2.6M6.2 17.8l2.6-2.6M17.8 17.8l-2.6-2.6"/><circle cx="12" cy="12" r="1.6"/>']};
+/* Class emblems are Japanese crests (kamon): eye ending in an eye in a diamond (Reasoner), fan (Communicator, incl. collaboration), arrows (Scholar/Evidence), moon (Sage), tortoise shell (Guardian), plum blossom (Sensei/Knowledge), tomoe (All-rounder); Newcomer is an egg;
+   bare motif, then in a ring, then a fuller motif in the ring, then the fullest motif in a double ring. */
+const EMB={"cr":["<g transform=\"translate(4.0 4.0) scale(0.92)\"><path d=\"M6 50Q50 11.0 94 50Q50 89.0 6 50Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7.8\" stroke-linejoin=\"miter\"/><path d=\"M3.4 49.5Q50 4.5 96.6 49.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4.3\" stroke-linecap=\"round\"/><circle cx=\"50\" cy=\"50\" r=\"15.6\"/><circle cx=\"54.7\" cy=\"45.3\" r=\"4.2\" fill=\"#0b0c10\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><path d=\"M6 50Q50 11.0 94 50Q50 89.0 6 50Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7.8\" stroke-linejoin=\"miter\"/><path d=\"M3.4 49.5Q50 4.5 96.6 49.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4.3\" stroke-linecap=\"round\"/><circle cx=\"50\" cy=\"50\" r=\"15.6\"/><circle cx=\"54.7\" cy=\"45.3\" r=\"4.2\" fill=\"#0b0c10\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><path d=\"M10 58Q50 23.5 90 58Q50 92.5 10 58Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6.9\" stroke-linejoin=\"miter\"/><path d=\"M7.6 57.5Q50 17.8 92.4 57.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.8\" stroke-linecap=\"round\"/><circle cx=\"50\" cy=\"58\" r=\"13.8\"/><circle cx=\"54.1\" cy=\"53.9\" r=\"3.7\" fill=\"#0b0c10\"/><path d=\"M50 4v11M27 11l6 9M73 11l-6 9M9 24l9 6M91 24l-9 6\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" fill=\"none\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"46\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\"/><circle cx=\"50\" cy=\"50\" r=\"39.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><g transform=\"translate(17.0 17.0) scale(0.66)\"><path fill-rule=\"evenodd\" d=\"M50 2L98 50L50 98L2 50Z M50 15L85 50L50 85L15 50Z\"/><path d=\"M23 50Q50 27.5 77 50Q50 72.5 23 50Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4.5\" stroke-linejoin=\"miter\"/><path d=\"M21.4 49.7Q50 23.8 78.6 49.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><circle cx=\"50\" cy=\"50\" r=\"9.0\"/><circle cx=\"52.7\" cy=\"47.3\" r=\"2.4\" fill=\"#0b0c10\"/></g>"],"comm":["<g transform=\"translate(4.0 4.0) scale(0.92)\"><path d=\"M25.4 42.5A40 40 0 0 1 74.6 42.5L55.5 66.9A9 9 0 0 0 44.5 66.9Z\"/><path d=\"M44.9 63.2L34.2 40.6\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M47.4 62.3L41.9 37.9\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M50.0 62.0L50.0 37.0\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M52.6 62.3L58.1 37.9\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M55.1 63.2L65.8 40.6\" stroke=\"#0b0c10\" stroke-width=\"2\" /><circle cx=\"50\" cy=\"74\" r=\"4\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><path d=\"M21.7 37.7A40 40 0 0 1 78.3 37.7L56.4 59.6A9 9 0 0 0 43.6 59.6Z\"/><path d=\"M44.0 55.6L31.5 34.0\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M46.9 54.4L40.4 30.3\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M50.0 54.0L50.0 29.0\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M53.1 54.4L59.6 30.3\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M56.0 55.6L68.5 34.0\" stroke=\"#0b0c10\" stroke-width=\"2\" /><circle cx=\"50\" cy=\"66\" r=\"4\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><path d=\"M12.4 52.3A40 40 0 0 1 87.6 52.3L58.5 62.9A9 9 0 0 0 41.5 62.9Z\"/><path d=\"M41.3 57.8L23.1 40.6\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M45.2 55.0L35.3 32.0\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M50.0 54.0L50.0 29.0\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M54.8 55.0L64.7 32.0\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M58.7 57.8L76.9 40.6\" stroke=\"#0b0c10\" stroke-width=\"2\" /><circle cx=\"50\" cy=\"66\" r=\"4\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"46\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\"/><circle cx=\"50\" cy=\"50\" r=\"39.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><g transform=\"translate(17.0 17.0) scale(0.66)\"><path d=\"M10.2 60.5A40 40 0 0 1 89.8 60.5L59.0 63.2A9 9 0 0 0 41.0 63.2Z\"/><path d=\"M40.0 57.4L19.1 43.7\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M44.3 53.4L32.4 31.4\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M50.0 52.0L50.0 27.0\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M55.7 53.4L67.6 31.4\" stroke=\"#0b0c10\" stroke-width=\"2\" /><path d=\"M60.0 57.4L80.9 43.7\" stroke=\"#0b0c10\" stroke-width=\"2\" /><circle cx=\"50\" cy=\"64\" r=\"4\"/><circle cx=\"50\" cy=\"80\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/></g>"],"ev":["<g transform=\"translate(4.0 4.0) scale(0.92)\"><path d=\"M50 4l11 20h-7.5v50h-7V24H39z\"/><path d=\"M46.5 64l-11 12v18l11-12zM53.5 64l11 12v18l-11-12z\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><path d=\"M50 4l11 20h-7.5v50h-7V24H39z\"/><path d=\"M46.5 64l-11 12v18l11-12zM53.5 64l11 12v18l-11-12z\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><g transform=\"rotate(-28 50 50)\"><path d=\"M50 4l11 20h-7.5v50h-7V24H39z\"/><path d=\"M46.5 64l-11 12v18l11-12zM53.5 64l11 12v18l-11-12z\"/></g><g transform=\"rotate(28 50 50)\"><path d=\"M50 4l11 20h-7.5v50h-7V24H39z\"/><path d=\"M46.5 64l-11 12v18l11-12zM53.5 64l11 12v18l-11-12z\"/></g></g>","<circle cx=\"50\" cy=\"50\" r=\"46\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\"/><circle cx=\"50\" cy=\"50\" r=\"39.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><g transform=\"translate(17.0 17.0) scale(0.66)\"><g transform=\"rotate(-24 50 50)\"><path d=\"M50 4l11 20h-7.5v50h-7V24H39z\"/><path d=\"M46.5 64l-11 12v18l11-12zM53.5 64l11 12v18l-11-12z\"/></g><path d=\"M50 4l11 20h-7.5v50h-7V24H39z\"/><path d=\"M46.5 64l-11 12v18l11-12zM53.5 64l11 12v18l-11-12z\"/><g transform=\"rotate(24 50 50)\"><path d=\"M50 4l11 20h-7.5v50h-7V24H39z\"/><path d=\"M46.5 64l-11 12v18l11-12zM53.5 64l11 12v18l-11-12z\"/></g><rect x=\"40\" y=\"60\" width=\"20\" height=\"5\" rx=\"1\"/></g>"],"ref":["<g transform=\"translate(4.0 4.0) scale(0.92)\"><path d=\"M60 14A36 36 0 1 0 60 86A28 36 0 0 1 60 14Z\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><path d=\"M50 14A36 36 0 0 0 50 86Z\"/><circle cx=\"50\" cy=\"50\" r=\"34.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><path d=\"M50 14A36 36 0 0 0 50 86A18 36 0 0 0 50 14Z\"/><circle cx=\"50\" cy=\"50\" r=\"34.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"46\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\"/><circle cx=\"50\" cy=\"50\" r=\"39.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><g transform=\"translate(17.0 17.0) scale(0.66)\"><circle cx=\"50\" cy=\"50\" r=\"36\"/></g>"],"eth":["<g transform=\"translate(4.0 4.0) scale(0.92)\"><path fill-rule=\"evenodd\" d=\"M84.0,50.0 L67.0,79.4 L33.0,79.4 L16.0,50.0 L33.0,20.6 L67.0,20.6Z M71.1,50.0 L60.5,68.3 L39.5,68.3 L28.9,50.0 L39.5,31.7 L60.5,31.7Z\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><path fill-rule=\"evenodd\" d=\"M84.0,50.0 L67.0,79.4 L33.0,79.4 L16.0,50.0 L33.0,20.6 L67.0,20.6Z M71.1,50.0 L60.5,68.3 L39.5,68.3 L28.9,50.0 L39.5,31.7 L60.5,31.7Z\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><path fill-rule=\"evenodd\" d=\"M84.0,50.0 L67.0,79.4 L33.0,79.4 L16.0,50.0 L33.0,20.6 L67.0,20.6Z M71.1,50.0 L60.5,68.3 L39.5,68.3 L28.9,50.0 L39.5,31.7 L60.5,31.7Z\"/><g transform=\"translate(5.0 5.0) scale(0.9)\"><ellipse cx=\"50\" cy=\"40\" rx=\"5.5\" ry=\"9\" transform=\"rotate(0 50 50)\"/><ellipse cx=\"50\" cy=\"40\" rx=\"5.5\" ry=\"9\" transform=\"rotate(90 50 50)\"/><ellipse cx=\"50\" cy=\"40\" rx=\"5.5\" ry=\"9\" transform=\"rotate(180 50 50)\"/><ellipse cx=\"50\" cy=\"40\" rx=\"5.5\" ry=\"9\" transform=\"rotate(270 50 50)\"/><circle cx=\"50\" cy=\"50\" r=\"3.5\" fill=\"#0b0c10\"/></g></g>","<circle cx=\"50\" cy=\"50\" r=\"46\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\"/><circle cx=\"50\" cy=\"50\" r=\"39.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><g transform=\"translate(17.0 17.0) scale(0.66)\"><path fill-rule=\"evenodd\" d=\"M69.0,29.0 L59.5,45.5 L40.5,45.5 L31.0,29.0 L40.5,12.5 L59.5,12.5Z M59.5,29.0 L54.8,37.2 L45.2,37.2 L40.5,29.0 L45.2,20.8 L54.8,20.8Z\"/><path fill-rule=\"evenodd\" d=\"M52.0,59.0 L42.5,75.5 L23.5,75.5 L14.0,59.0 L23.5,42.5 L42.5,42.5Z M42.5,59.0 L37.8,67.2 L28.2,67.2 L23.5,59.0 L28.2,50.8 L37.8,50.8Z\"/><path fill-rule=\"evenodd\" d=\"M86.0,59.0 L76.5,75.5 L57.5,75.5 L48.0,59.0 L57.5,42.5 L76.5,42.5Z M76.5,59.0 L71.8,67.2 L62.2,67.2 L57.5,59.0 L62.2,50.8 L71.8,50.8Z\"/></g>"],"know":["<g transform=\"translate(4.0 4.0) scale(0.92)\"><circle cx=\"50.0\" cy=\"35.0\" r=\"12\"/><circle cx=\"64.3\" cy=\"45.4\" r=\"12\"/><circle cx=\"58.8\" cy=\"62.1\" r=\"12\"/><circle cx=\"41.2\" cy=\"62.1\" r=\"12\"/><circle cx=\"35.7\" cy=\"45.4\" r=\"12\"/><circle cx=\"50\" cy=\"50\" r=\"6\" fill=\"#0b0c10\"/><circle cx=\"50\" cy=\"50\" r=\"2.6\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><circle cx=\"50.0\" cy=\"35.0\" r=\"12\"/><circle cx=\"64.3\" cy=\"45.4\" r=\"12\"/><circle cx=\"58.8\" cy=\"62.1\" r=\"12\"/><circle cx=\"41.2\" cy=\"62.1\" r=\"12\"/><circle cx=\"35.7\" cy=\"45.4\" r=\"12\"/><circle cx=\"50\" cy=\"50\" r=\"6\" fill=\"#0b0c10\"/><circle cx=\"50\" cy=\"50\" r=\"2.6\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><circle cx=\"50.0\" cy=\"35.0\" r=\"12\"/><circle cx=\"64.3\" cy=\"45.4\" r=\"12\"/><circle cx=\"58.8\" cy=\"62.1\" r=\"12\"/><circle cx=\"41.2\" cy=\"62.1\" r=\"12\"/><circle cx=\"35.7\" cy=\"45.4\" r=\"12\"/><circle cx=\"50\" cy=\"50\" r=\"8\" fill=\"#0b0c10\"/><path d=\"M50 50L54.1 44.3\" stroke=\"currentColor\" stroke-width=\"2.2\"/><path d=\"M50 50L56.7 52.2\" stroke=\"currentColor\" stroke-width=\"2.2\"/><path d=\"M50 50L50.0 57.0\" stroke=\"currentColor\" stroke-width=\"2.2\"/><path d=\"M50 50L43.3 52.2\" stroke=\"currentColor\" stroke-width=\"2.2\"/><path d=\"M50 50L45.9 44.3\" stroke=\"currentColor\" stroke-width=\"2.2\"/><circle cx=\"50\" cy=\"50\" r=\"2.6\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"46\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\"/><circle cx=\"50\" cy=\"50\" r=\"39.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><g transform=\"translate(17.0 17.0) scale(0.66)\"><circle cx=\"50.0\" cy=\"35.0\" r=\"12\"/><circle cx=\"64.3\" cy=\"45.4\" r=\"12\"/><circle cx=\"58.8\" cy=\"62.1\" r=\"12\"/><circle cx=\"41.2\" cy=\"62.1\" r=\"12\"/><circle cx=\"35.7\" cy=\"45.4\" r=\"12\"/><circle cx=\"50\" cy=\"50\" r=\"8\" fill=\"#0b0c10\"/><path d=\"M50 50L54.1 44.3\" stroke=\"currentColor\" stroke-width=\"2.2\"/><path d=\"M50 50L56.7 52.2\" stroke=\"currentColor\" stroke-width=\"2.2\"/><path d=\"M50 50L50.0 57.0\" stroke=\"currentColor\" stroke-width=\"2.2\"/><path d=\"M50 50L43.3 52.2\" stroke=\"currentColor\" stroke-width=\"2.2\"/><path d=\"M50 50L45.9 44.3\" stroke=\"currentColor\" stroke-width=\"2.2\"/><circle cx=\"50\" cy=\"50\" r=\"2.6\"/></g>"],"all":["<g transform=\"translate(4.0 4.0) scale(0.92)\"><path d=\"M50 14a18 18 0 1 1 0 36a32 32 0 0 0-30 32a48 48 0 0 1 30-68z\"/></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><g transform=\"rotate(0.0 50 50)\"><path d=\"M50 12a14 14 0 1 1 0 28a26 26 0 0 0-24 26a40 40 0 0 1 24-54z\"/></g><g transform=\"rotate(180.0 50 50)\"><path d=\"M50 12a14 14 0 1 1 0 28a26 26 0 0 0-24 26a40 40 0 0 1 24-54z\"/></g></g>","<circle cx=\"50\" cy=\"50\" r=\"45\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/><g transform=\"translate(13.0 13.0) scale(0.74)\"><g transform=\"rotate(0.0 50 50)\"><path d=\"M50 12a14 14 0 1 1 0 28a26 26 0 0 0-24 26a40 40 0 0 1 24-54z\"/></g><g transform=\"rotate(120.0 50 50)\"><path d=\"M50 12a14 14 0 1 1 0 28a26 26 0 0 0-24 26a40 40 0 0 1 24-54z\"/></g><g transform=\"rotate(240.0 50 50)\"><path d=\"M50 12a14 14 0 1 1 0 28a26 26 0 0 0-24 26a40 40 0 0 1 24-54z\"/></g></g>","<circle cx=\"50\" cy=\"50\" r=\"46\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\"/><circle cx=\"50\" cy=\"50\" r=\"39.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><g transform=\"translate(17.0 17.0) scale(0.66)\"><g transform=\"rotate(0.0 50 50)\"><path d=\"M50 12a14 14 0 1 1 0 28a26 26 0 0 0-24 26a40 40 0 0 1 24-54z\"/></g><g transform=\"rotate(120.0 50 50)\"><path d=\"M50 12a14 14 0 1 1 0 28a26 26 0 0 0-24 26a40 40 0 0 1 24-54z\"/></g><g transform=\"rotate(240.0 50 50)\"><path d=\"M50 12a14 14 0 1 1 0 28a26 26 0 0 0-24 26a40 40 0 0 1 24-54z\"/></g></g>"]};
+let ecN=0;
+/* Japanese-style crest effects: extra strokes that only appear while a crest animates */
+const KIRA=(x,y,z,dl)=>`<g transform="translate(${x} ${y}) scale(${z})"><path class="fx kira" style="animation-delay:${dl}s" d="M0-10L2-2L10 0L2 2L0 10L-2 2L-10 0L-2-2Z"/></g>`,BURST=(r1,r2,n)=>'<g class="fx burst" stroke="currentColor" stroke-width="3" stroke-linecap="round">'+Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n+.2,c=Math.cos(t),s=Math.sin(t);return`<line x1="${(50+c*r1).toFixed(1)}" y1="${(50+s*r1).toFixed(1)}" x2="${(50+c*r2).toFixed(1)}" y2="${(50+s*r2).toFixed(1)}"/>`}).join('')+'</g>';
+const FX={
+ cr:'',
+ comm:'<g fill="none" stroke="currentColor" stroke-linecap="round"><path class="fx slash w1" stroke-width="4" d="M20 30Q50 4 80 30"/><path class="fx slash w2" stroke-width="3" d="M12 46Q50 12 88 46"/><path class="fx slash w3" stroke-width="2" d="M8 62Q50 24 92 62"/></g>'+[[18,30,-30],[80,22,40],[86,58,80],[14,62,-70]].map((v,i)=>`<g transform="translate(${v[0]} ${v[1]}) rotate(${v[2]})"><path class="fx leaf" style="animation-delay:${.35+i*.08}s;--dx:${v[0]<50?-14:14}px" d="M0-6C4-3 4 3 0 6C-4 3-4-3 0-6ZM0-6V6" fill="currentColor" stroke="#0b0c10" stroke-width=".8"/></g>`).join(''),
+ ev:'<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path class="fx rib r1" d="M4 84C18 80 26 68 22 58C19 51 11 53 13 59C14 63 19 62 19 58"/><path class="fx rib r2" d="M96 54C82 50 74 38 78 28C81 21 89 23 87 29C86 33 81 32 81 28"/><path class="fx rib r3" d="M10 34C20 32 26 26 24 20C23 16 18 17 19 21"/><path class="fx rib r4" d="M90 92C80 90 74 84 76 78C77 74 82 75 81 79"/></g>',
+ ref:'<path class="fx cloud" d="M14 80h58a8 8 0 0 0-6-13a10 10 0 0 0-18-3a8 8 0 0 0-14 3a7 7 0 0 0-12 4a6 6 0 0 0-8 9zM52 70a4 4 0 1 1 5 4" fill="var(--cloudbg,#10121a)" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>',
+ eth:'',
+ know:'<g class="fx whirl">'+Array.from({length:8},(_,i)=>{const t=i*Math.PI/4,r=30+i%2*10;return`<ellipse cx="${(50+Math.cos(t)*r).toFixed(1)}" cy="${(50+Math.sin(t)*r).toFixed(1)}" rx="4.5" ry="7.5" transform="rotate(${(t*57.3+90).toFixed(0)} ${(50+Math.cos(t)*r).toFixed(1)} ${(50+Math.sin(t)*r).toFixed(1)})"/>`}).join('')+'</g>',
+ all:'<g fill="none" stroke="currentColor" stroke-linecap="round"><circle class="fx orb o1" cx="50" cy="50" r="44" stroke-width="3" stroke-dasharray="50 18"/><circle class="fx orb o2" cx="50" cy="50" r="36" stroke-width="2.4" stroke-dasharray="34 14"/><circle class="fx orb o3" cx="50" cy="50" r="28" stroke-width="1.8" stroke-dasharray="20 10"/></g>'};
+function addFx(e,key){const f=FX[key];if(!f)return e;const b=e.lastIndexOf('</g>',e.length-5);return b<0?e:e.slice(0,b)+f+e.slice(b)}
+function cIcon(key,ti,br,cls,plain){key=key||'cr';
+  if(ti<0)return`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="${plain?'':'egg'}"><path d="M12 3c4 0 7 6.5 7 11a7 7 0 0 1-14 0c0-4.5 3-11 7-11z"/><path d="M8.6 10.2c.5-1.9 1.4-3.4 2.6-4.1" stroke-width="1.4"/><path d="M8.2 12.6v.1" stroke-width="1.6"/></g><path class="${plain?'':'glint'}" d="M17.6 4.2v2.4M16.4 5.4h2.4" stroke-width="1"/></svg>`;
+  const col=key==='all'?'#f4f4f6':(BR.find(x=>x.id===key)||CR).c,rr=ti===0?44:ti===3?34:37;
+  const dots=key==='all'&&br?Array.from({length:br},(_,i)=>{const a=-Math.PI/2+Math.PI/br+i*2*Math.PI/br;return`<circle cx="${(50+Math.cos(a)*rr).toFixed(1)}" cy="${(50+Math.sin(a)*rr).toFixed(1)}" r="2.6"/>`}).join(''):'';
+  let e=EMB[key][ti];const gi=e.indexOf('<g transform="translate(');
+  if(gi>=0&&!plain&&key==='cr'){const m=e.slice(gi);e=e.slice(0,gi)+`<g class="mo mo-cr"><g class="fx echo e1">${m}</g><g class="fx echo e2">${m}</g><g class="fx echo e3">${m}</g><g class="lid">${m}</g></g>`}
+  else if(gi>=0&&!plain){e=e.slice(0,gi)+`<g class="mo mo-${key}">`+e.slice(gi)+'</g>';if(key==='ref'){const n=++ecN,cx=ti===0?60:50,a=e.indexOf('>',e.indexOf('<g transform="translate('))+1,b=e.lastIndexOf('</g>',e.length-5);
+    e=e.slice(0,a)+`<g class="orig">`+e.slice(a,b)+`</g><g class="ecl"><defs><mask id="ec${n}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="220" height="220"><rect x="-60" y="-60" width="220" height="220" fill="#fff"/><circle class="shade" style="--s:${[8,30,54,78][ti]}px;--a:${ti===3?0:78}px" cx="${cx}" cy="50" r="37" fill="#000"/></mask></defs><circle cx="${cx}" cy="50" r="36" mask="url(#ec${n})"/>${ti===3?`<circle class="corona" cx="${cx}" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="2.5"/>`:''}</g>`+e.slice(b)}
+    if(key==='eth')e=e.replace(/<path fill-rule="evenodd" d="([^"]+)"\/>/g,(m,d)=>{const loops=d.split('Z').filter(x=>x.trim()).map(l=>l.match(/-?[\d.]+/g).map(Number));if(loops.length<2)return m;
+      const O=[],I=[];for(let i=0;i<12;i+=2){O.push([loops[0][i],loops[0][i+1]]);I.push([loops[1][i],loops[1][i+1]])}
+      const cx=O.reduce((a,p)=>a+p[0],0)/6,cy=O.reduce((a,p)=>a+p[1],0)/6;
+      return O.map((p,i)=>{const q=O[(i+1)%6],r=I[(i+1)%6],t=I[i],mx=(p[0]+q[0])/2-cx,my=(p[1]+q[1])/2-cy,l=Math.hypot(mx,my)||1;
+        return`<path class="piece" style="--dx:${(mx/l*34).toFixed(1)}px;--dy:${(my/l*34).toFixed(1)}px;--r:${i%2?40:-40}deg;animation-delay:${(i*.07).toFixed(2)}s" d="M${p}L${q}L${r}L${t}Z" stroke="currentColor" stroke-width=".7" stroke-linejoin="round"/>`}).join('')});
+    e=addFx(e,key);
+    if(key==='cr')e=e.replace(/(<circle cx="50" cy="50" r="[\d.]+"\/><circle cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#0b0c10"\/>)/,'<g class="iris">$1</g>')}
+  return`<svg class="${cls}" viewBox="0 0 100 100" style="color:${col}" fill="currentColor" aria-hidden="true">${e}${dots}</svg>`}
+const TIERS=[{n:'Beginner',badges:0,ic:'r1'},{n:'Intermediate',badges:2,ic:'r2'},{n:'Advanced',badges:5,ic:'r3'},{n:'Expert',badges:9,ic:'r4'}];
+/* ---- Language: Traditional Chinese (Taiwan) by default, English toggle ---- */
+const LANG=(()=>{try{return localStorage.getItem('pst-lang')||'zh'}catch(e){return 'zh'}})();
+document.documentElement.lang=LANG==='zh'?'zh-Hant-TW':'en';
+if(LANG==='zh'){
+  const BRZ={cr:'臨床推理',ev:'實證',ref:'反思',comm:'溝通協作',eth:'倫理',know:'專業知識'};BR.forEach(b=>b.name=BRZ[b.id]||b.name);
+  LVN.splice(0,4,'','基礎','中階','進階');
+  COURSES.forEach(c=>c.title=c.status==='live'?({CR1:'看見你的思考：臨床推理入門'}[c.id]||c.title):'即將推出');
+  const CZ={
+   what:["M1 · 什麼是臨床推理", ["推理視角", "銳利視角", "專家視角"], "說清楚什麼是臨床推理，並依個案把視角調到合適的遠近。", "主題 1：持續進行、彼此協作、複雜、有系統，也帶有直覺"],
+   refl:["M2 · 3 分鐘反思", ["個案復盤", "反思循環", "自我校準"], "用 3 分鐘的「發生了什麼？所以呢？接下來呢？」把一位病人變成一次成長。", "主題 3：覺察自己的思考；認識自己"],
+   asp:["M3 · 推理的多種面向", ["多角視野", "全景推理", "全方位推理"], "從推理的每個面向看同一個個案，並察覺自己常跳過哪些。", "主題 1：複雜且多面向；主題 2：做決策"],
+   phron:["M4 · 為什麼知道更多還不夠", ["學以致用", "實踐智慧", "老練判斷"], "把知識化成對眼前這位病人的正確判斷，而不只是累積更多知識。", "主題 4：知識與知識的組織；主題 3：行動中反思"],
+   elem:["M6 · 推理的解剖學", ["元素拆解", "假設獵人", "思維建築師"], "把任何決定拆成八個思考元素，揪出藏在其中的假設。", "主題 3：批判性思考；辨識假設"],
+   swamp:["M5 · 沼澤：為什麼真實病人很複雜", ["地形判讀", "沼澤嚮導", "駕馭複雜"], "分辨「高地問題」和「沼澤問題」，並用對應的方式推理。", "主題 1：複雜且不確定；主題 2：解決問題"],
+   patient:["M7 · 病人也在推理", ["病人視角", "目標對頻", "同頻共思"], "看懂病人自己的推理，拉近你們之間的目標落差。", "主題 1：彼此協作；主題 2：共享決策"],
+   hcat:["M8 · 推理的生理學", ["假說建構", "推論循環", "鑑別大師"], "跑完整的推論循環：溯因、演繹、歸納，驗證你的假說。", "主題 2：提出、證實與推翻假說"],
+   fast:["M9 · 快思與慢想", ["雙速思考", "直覺校驗", "精準直覺"], "善用第一印象，再用知識去驗證它。", "主題 2：模式辨識；主題 3：批判性思考"],
+   bias:["M10 · 推理出錯的時候", ["偏誤雷達", "多想一步", "偏誤護盾"], "認出常見的認知偏誤，下定論前先問：「還可能是什麼？」", "主題 3：批判性思考；辨識偏誤"],
+   strat:["M11 · 推理策略實戰", ["推理戰術", "策略調頻", "適應型專家"], "在照護的每個轉折點，選對推理策略。", "主題 2：做決策、解決問題"],
+   whole:["M12 · 融會貫通", ["思考可視化", "刻意練習者", "推理導師"], "把一個個案完整走過每一層，並選出能持續讓你進步的習慣。", "主題 3：覺察自己的思考；整合所有主題"]};
+  COMP.forEach(s=>{const z=CZ[s.id];if(z){s.mod=z[0];s.names=z[1];s.name=z[1][0];s.desc=z[2];s.sole=z[3]}});
+  BADGES.CR1&&(BADGES.CR1.name='明思徽章');
+  const KZ={cr:['推理師',['見習偵探','偵探','策士','軍師']],comm:['溝通者',['傾聽者','轉譯者','教練','演說家']],know:['宗師',['學徒','行家','大師','宗師']],
+   ev:['學者',['探索者','研究員','分析師','學者']],ref:['賢者',['觀察者','明鏡','先知','賢者']],eth:['守護者',['守門人','捍衛者','守護者','典範']],all:['全才',[]]};
+  for(const k in KZ)if(CLASSES[k]){CLASSES[k].cls=KZ[k][0];CLASSES[k].tiers=KZ[k][1]}
+  const KT={"cr": ["開始留意病人故事裡的線索，學著把想法說出來。", "能同時追蹤好幾個假說，用評估去證實或推翻它們。", "懂得依個案切換推理策略，也能察覺自己的偏誤。", "面對複雜個案依然清晰冷靜，還能帶別人一起想清楚。"], "comm": ["先聽懂病人在意什麼，再開口。", "能把專業術語轉成病人聽得懂的話。", "引導病人和團隊一起做決定，讓改變真正發生。", "你說的話能打動人，病人、同事和社群都願意跟上。"], "know": ["打好解剖、生理與疼痛科學的基本功。", "能把所學連結到眼前的病人身上。", "知識融會貫通，再複雜的機制也說得清楚。", "深入淺出，把學問傳承給下一代。"], "ev": ["開始問：「證據怎麼說？」", "會找文獻、讀文獻，知道去哪裡找答案。", "能評讀研究品質，分辨好證據和雜訊。", "把實證、臨床經驗與病人價值融為一體。"], "ref": ["開始在每次治療後停下來想一想。", "能誠實看見自己的強項和盲點。", "在治療當下就能邊做邊反思、即時調整。", "反思成了習慣，從每位病人身上持續成長。"], "eth": ["認識專業倫理的核心原則。", "遇到兩難時，能看清每一方的權益。", "即使在壓力下，也守住病人的安全與選擇。", "以身作則，成為團隊的倫理指標。"], "all": ["開始在不同分支上成長，不只走一條路。", "分支之間開始互相連結，能從多個角度看病人。", "各項能力平均成熟，什麼樣的個案都能應變。", "全方位的物理治療師，每個長出來的分支都能獨當一面。"]};for(const k in KT)if(CLASSES[k])CLASSES[k].tdesc=KT[k];
+  const KD={"cr": "能看穿病人故事背後的線索。提出假說、驗證假說，證據改變時也懂得調整方向。家紋「眼」，代表越練越銳利的臨床眼光。", "comm": "把臨床思考化成病人和團隊聽得懂、做得到的話：先傾聽、再說清楚，陪對方一起改變。家紋「扇」，展開是分享，收起是傾聽。", "know": "對身體與疼痛有深厚理解（解剖、生理、疼痛科學），還能用簡單的方式教給別人。家紋「梅」，寒冬中最早綻放，象徵靠耐心累積的學問。", "ev": "用批判的眼光讀研究，把最好的實證帶進日常照護。家紋「箭」，瞄準真正有效的方法。", "ref": "從每位病人身上學習，誠實回顧哪些有效、哪些沒效。家紋「月」，映照光芒，隨著盈缺一步步成長。", "eth": "守護病人的安全、尊嚴與選擇，遇到困難時也守得住原則。家紋「龜甲」，象徵守護與長久。", "all": "不只深耕一條路，而是讓多個分支平均成長。家紋「巴紋」，旋轉中保持平衡；外圈的點代表你平均成長的分支數。"};for(const k in KD)if(CLASSES[k])CLASSES[k].desc=KD[k];
+  Object.assign(BREADTH,{2:['跨界者','融合者','協同者','催化者'],3:['旅人','開拓者','尋路人','先鋒'],4:['通才','博學家','奇才','王者'],5:['工匠','名匠','巨匠','泰斗'],6:['探險家','明燈','聖者','傳奇']});
+  TIERS.forEach((t,i)=>t.n=['初階','中階','高階','專家'][i]);
+}
+const SHIELD='<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/>';
+const RICON={eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ r1:SHIELD+'<path d="M8 12.5l4-3 4 3"/>',r2:SHIELD+'<path d="M8 10.5l4-3 4 3M8 14.5l4-3 4 3"/>',
+ r3:SHIELD+'<path d="M8.5 8.5l3.5-2.5 3.5 2.5M8.5 12l3.5-2.5 3.5 2.5M8.5 15.5l3.5-2.5 3.5 2.5"/>',
+ r4:SHIELD+'<path d="M12 6.8l1.5 3.1 3.4.4-2.5 2.4.6 3.4-3-1.7-3 1.7.6-3.4-2.5-2.4 3.4-.4z"/>'};
+const pos=s=>P(s.r,CRA+s.a);
+const R=s=>s.id==='strat'||s.id==='what'?28:23;
+const compsOf=id=>COMP.filter(s=>s.c===id||s.re.some(r=>r[0]===id));
+const ownOf=id=>COMP.filter(s=>s.c===id);
+let st={m:[]},sel={t:'course',id:'CR1'},selC=null;
+const norm=v=>{const m=Array.isArray(v.m)?v.m:[];if(Array.isArray(v.c))v.c.forEach(cid=>MODS.filter(x=>x.c===cid).forEach(x=>m.push(x.c+':'+x.id)));const o={m:[...new Set(m)].filter(k=>MODS.some(x=>x.c+':'+x.id===k))};if(v.f===1)o.f=1;if(typeof v.n==='string'){const n=v.n.replace(/[<>]/g,'').trim().slice(0,20);if(n)o.n=n}return o};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v)st=norm(v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const got=(cid,sid)=>st.m.includes(cid+':'+sid);
+const modsOf=cid=>MODS.filter(x=>x.c===cid);
+const done=cid=>{const m=modsOf(cid);return m.length>0&&m.every(x=>got(x.c,x.id))};
+const doneList=()=>COURSES.filter(c=>done(c.id)).map(c=>c.id);
+const REVEAL=2;let prevVis=null;
+function calc(){
+  const L={},state={};
+  COMP.forEach(s=>{L[s.id]=Math.max(0,...[[s.c,byC[s.c].lvl],...s.re].filter(([c])=>got(c,s.id)).map(r=>r[1]))});
+  const lit=id=>state[id]==='lit';
+  for(let i=0;i<10;i++)COMP.forEach(s=>{const open=!s.p.length||s.p.some(lit);state[s.id]=open?(L[s.id]?'lit':'open'):'locked'});
+  const cs={};COURSES.forEach(c=>{cs[c.id]=done(c.id)?'done':(!c.from.length||c.from.some(done))?'next':'locked'});
+  /* fog: steps away from what you've learned (0 learned, 1 ready to learn, 2+ locked). Show REVEAL locked steps ahead; blur the rest. */
+  const d={},vis={};
+  for(let i=0;i<12;i++)COMP.forEach(s=>{if(lit(s.id)){d[s.id]=0;return}
+    const c=byC[s.c],from=s.p.length?s.p:(c.from.length?COMP.filter(x=>c.from.includes(x.c)).map(x=>x.id):[]);
+    d[s.id]=from.length?Math.min(99,...from.map(id=>d[id]??99))+1:1});
+  COMP.forEach(s=>vis[s.id]=L[s.id]>0||d[s.id]<=REVEAL+1);
+  return{L,state,cs,d,vis};
+}
+const line=(a,b)=>`M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+const edge=(a,ra,b,rb)=>{const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1;return line({x:a.x+dx/l*ra,y:a.y+dy/l*ra},{x:b.x-dx/l*rb,y:b.y-dy/l*rb})};
+/* a blurred placeholder branch: a gateway, then chains that split as they go out */
+/* Dotted links show how the branches feed each other */
+const RINGS=[[145,[0]],[215,[-.45,.45]],[285,[-.8,0,.8]],[360,[-.9,-.3,.3,.9]],[435,[-.75,0,.75]],[510,[-.5,.5]]];
+const bpt=(id,ri,f)=>{const b=BR.find(x=>x.id===id);return P(RINGS[ri][0],b.a+f*(b.span/2-6))};
+const LINKS=[['s:fast','ev',2,-.8],['s:phron','know',2,.8],['s:strat','ev',3,-.9],['s:strat','know',3,.9],
+ ['b:ev:3:.9','ref',3,-.9],['b:ref:3:.9','comm',3,-.9],['b:comm:3:.9','eth',3,-.9],['b:eth:3:.9','know',3,-.9],
+ ['b:ev:1:.45','ref',1,-.45],['b:ref:1:.45','comm',1,-.45],['b:comm:1:.45','eth',1,-.45],['b:eth:1:.45','know',1,-.45]];
+function linksSvg(k){return LINKS.map(([from,to,ri,f])=>{const b=bpt(to,ri,f);let a,lit=false,ra=0;
+  if(from.startsWith('s:')){const s=byId[from.slice(2)];a=pos(s);ra=R(s)+3;lit=k.state[s.id]==='lit'}else{const [_,id,r2,f2]=from.split(':');a=bpt(id,+r2,+f2);ra=12}
+  const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy),s0={x:a.x+dx/l*ra,y:a.y+dy/l*ra},s1={x:b.x-dx/l*12,y:b.y-dy/l*12};
+  const mx=(s0.x+s1.x)/2+(CY-(s0.y+s1.y)/2)*.08,my=(s0.y+s1.y)/2-(CX-(s0.x+s1.x)/2)*.08;
+  return`<path d="M${s0.x.toFixed(1)} ${s0.y.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${s1.x.toFixed(1)} ${s1.y.toFixed(1)}" fill="none" stroke="${lit?CR.c:'#6b7088'}" stroke-opacity="${lit?.85:.7}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.5 7"/>`}).join('')}
+function soonBranch(b){
+  const g=P(80,b.a),pts=[],E=[];const sp=b.span/2-6;
+  const rings=[[145,[0]],[215,[-.45,.45]],[285,[-.8,0,.8]],[360,[-.9,-.3,.3,.9]],[435,[-.75,0,.75]],[510,[-.5,.5]]];
+  rings.forEach(([r,fs],ri)=>fs.forEach(f=>pts.push({ri,f,p:P(r,b.a+f*sp),big:ri===5||(ri===3&&Math.abs(f)>.8)||ri===0})));
+  pts.forEach(q=>{if(q.ri===0)E.push([g,q.p]);else{const prev=pts.filter(z=>z.ri===q.ri-1);prev.sort((u,v)=>Math.abs(u.f-q.f)-Math.abs(v.f-q.f));E.push([prev[0].p,q.p]);if(prev[1]&&Math.abs(prev[1].f-q.f)<.5)E.push([prev[1].p,q.p])}});
+  let e=E.map(([u,v])=>`<path d="${line(u,v)}" stroke="${b.c}" stroke-opacity=".45" stroke-width="2.5" fill="none"/>`).join('');
+  let n=pts.map(q=>`<circle cx="${q.p.x}" cy="${q.p.y}" r="${q.big?15:9}" fill="#10121a" stroke="${b.c}" stroke-opacity=".75" stroke-width="2"/>`).join('');
+  const lp=P(575,b.a);
+  return`<path d="${line(P(30,b.a),g)}" stroke="#2a2d38" stroke-width="3" fill="none"/>`+
+   `<g class="soon" filter="url(#blur)" opacity=".75">${e}${n}</g>`+
+   `<circle cx="${g.x}" cy="${g.y}" r="18" fill="#10121a" stroke="#3a3d48" stroke-width="2.5"/><path d="M${g.x-5} ${g.y-1}h10v8h-10zM${g.x-3} ${g.y-1}v-3a3 3 0 0 1 6 0v3" fill="none" stroke="#8a8fa3" stroke-width="1.6"/>`+
+   `<g text-anchor="middle" font-family="Chakra Petch, sans-serif"><text x="${lp.x}" y="${lp.y-4}" fill="${b.c}" font-size="15" font-weight="600" letter-spacing=".5">${esc(b.name.toUpperCase())}</text><text x="${lp.x}" y="${lp.y+14}" fill="#8a8fa3" font-size="12">coming soon</text></g>`;
+}
+function hullPts(Q){Q=[...Q].sort((a,b)=>a.x-b.x||a.y-b.y);if(Q.length<3)return Q;
+  const cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x),lo=[],up=[];
+  for(const p of Q){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+  for(const p of [...Q].reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+  return lo.slice(0,-1).concat(up.slice(0,-1))}
+const cpts=c=>(c.pts||[]).map(([r,a])=>P(r,CRA+a));const cen=c=>{const q=cpts(c);return{x:(q[0].x+q[q.length-1].x)/2,y:(q[0].y+q[q.length-1].y)/2}};
+const coursePts=c=>{const own=ownOf(c.id);return own.length?own.map(pos):cpts(c)};
+const entry=c=>{const own=ownOf(c.id);if(!own.length)return{p:cpts(c)[0],r:16};const t=own.reduce((a,s)=>s.r<a.r?s:a);return{p:pos(t),r:R(t)}};
+const exit=c=>{const own=ownOf(c.id);if(!own.length){const q=cpts(c);return{p:q[q.length-1],r:16}}const t=own.reduce((a,s)=>s.r>a.r?s:a);return{p:pos(t),r:R(t)}};
+function lock(x,y){return`<circle cx="${x}" cy="${y}" r="8" fill="#2a2d38"/><path d="M${x-4} ${y-1}h8v6h-8zM${x-2.5} ${y-1}v-2.5a2.5 2.5 0 0 1 5 0v2.5" fill="none" stroke="#8a8fa3" stroke-width="1.4"/>`}
+function draw(){
+  const k=calc(),svg=document.getElementById('tree');let under='',back='',front='',nodes='',labels='',soon='';
+  const glow=(d,w)=>front+=`<path d="${d}" stroke="${CR.c}" stroke-width="${w}" fill="none" stroke-linecap="round" filter="url(#glow)"/>`;
+  const grey=(d,dash)=>back+=`<path d="${d}" stroke="#2a2d38" stroke-width="3" fill="none" ${dash?'stroke-dasharray="6 7"':''}/>`;
+  /* hub to the clinical reasoning gateway */
+  const gw=P(80,CRA),any=st.m.length>(animId&&st.m.length===1?1:0);
+  grey(line(P(26,CRA),gw));if(any)glow(line(P(26,CRA),gw),7);
+  /* course clusters: overlay only for the course in focus */
+  COURSES.forEach(c=>{
+    const cs=k.cs[c.id],has=ownOf(c.id).length>0;
+    if(selC===c.id){const h=hullPts(coursePts(c));under+=`<g opacity=".14"><polygon points="${h.map(p=>p.x+','+p.y).join(' ')}" fill="#fff" stroke="#fff" stroke-width="${has?92:64}" stroke-linejoin="round"/></g>`}
+    const en=entry(c);
+    if(!c.from.length){const d=edge(gw,22,en.p,en.r);grey(d);if(any&&!(animId&&st.m.length===1))glow(d,6)}
+    c.from.forEach(f=>{const ex=exit(byC[f]),d=edge(ex.p,ex.r,en.p,en.r);if(c.status==='live'){grey(d);if(done(f)&&done(c.id))glow(d,6)}else soon+=`<path d="${d}" stroke="${CR.c}" stroke-opacity=".35" stroke-width="2.5" fill="none"/>`});
+    if(!has){const q=cpts(c);soon+=q.slice(1).map((p,i)=>`<path d="${edge(q[i],16,p,16)}" stroke="${CR.c}" stroke-opacity=".5" stroke-width="2.5"/>`).join('')+q.map((p,i)=>`<circle cx="${p.x}" cy="${p.y}" r="${i===q.length-1?16:12}" fill="#10121a" stroke="${CR.c}" stroke-opacity=".8" stroke-width="2"/>`).join('')}
+  });
+  COMP.forEach(s=>s.p.forEach(pid=>{const a=byId[pid],d=edge(pos(a),R(a),pos(s),R(s));if(!k.vis[s.id]||!k.vis[pid]){soon+=`<path d="${d}" stroke="${CR.c}" stroke-opacity=".5" stroke-width="2.5"/>`;return}grey(d);if(k.state[s.id]==='lit'&&k.state[pid]==='lit'&&animId!==s.id)glow(d,5)}));
+  /* hub and gateway */
+  /* hub: your current rank emblem (shiny egg for a newcomer) */
+  {const T=title(k),hc=T.ti<0?'#eef0f6':T.c,hr=34,ic=T.ti<0?40:52;
+   nodes+=`<g class="hub"><title>${esc(T.name)}${st.f?' · Founding member':''}</title>`+(st.f?`<circle cx="${CX}" cy="${CY}" r="${hr+13}" fill="none" stroke="#f5d488" stroke-width="1.5" stroke-opacity=".8"/>`+Array.from({length:12},(_,i)=>{const q=P(hr+13,-90+i*30),z=i?4.5:11;return`<path transform="translate(${q.x} ${q.y})" d="M0-${z}L${z*.32}-${z*.32}L${z} 0L${z*.32} ${z*.32}L0 ${z}L-${z*.32} ${z*.32}L-${z} 0L-${z*.32}-${z*.32}Z" fill="#f5d488" stroke="#10121a" stroke-width="1.5"/>`}).join(''):'')+`<circle cx="${CX}" cy="${CY}" r="${hr+7}" fill="none" stroke="${hc}" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="2 5"/><circle cx="${CX}" cy="${CY}" r="${hr}" fill="#10121a" stroke="${hc}" stroke-width="2.5" ${any?'filter="url(#glow)"':''}/><g style="color:${hc}">`+cIcon(T.key,T.ti,T.br,'hubic').replace('<svg class="hubic"',`<svg x="${CX-ic/2}" y="${CY-ic/2}" width="${ic}" height="${ic}"`)+`</g></g>`;}
+  nodes+=`<circle cx="${gw.x}" cy="${gw.y}" r="20" fill="${any?CR.c:'#10121a'}" stroke="${CR.c}" stroke-width="2.5" ${any?'filter="url(#glow)"':''}/><path d="M${gw.x} ${gw.y-9}l9 9l-9 9l-9 -9z" fill="none" stroke="${any?'#0b0c10':CR.c}" stroke-width="2"/>`;
+  const fresh=prevVis?COMP.filter(s=>k.vis[s.id]&&!prevVis[s.id]).map(s=>s.id):[];prevVis=k.vis;
+  COMP.forEach(s=>{if(!k.vis[s.id]&&animId!==s.id){const p=pos(s);soon+=`<circle cx="${p.x}" cy="${p.y}" r="${R(s)}" fill="#10121a" stroke="${CR.c}" stroke-opacity=".8" stroke-width="2"/>`;return}
+    const p=pos(s),r=R(s),c=CR.c,state=animId===s.id?'open':k.state[s.id],lv=animId===s.id?0:k.L[s.id],on=sel.t==='comp'&&sel.id===s.id,dim=selC&&!compsOf(selC).includes(s);
+    const fill=state==='lit'?c:'#10121a',stroke=state==='locked'?'#3a3d48':c,txt=state==='lit'?'#0b0c10':state==='open'?c:'#5c6070';
+    nodes+=`<g class="node ${state}${fresh.includes(s.id)?' reveal':''}" style="${fresh.includes(s.id)&&animId?'animation-delay:1.3s':''}" opacity="${dim?.4:1}" tabindex="0" role="button" data-id="${s.id}" aria-label="${esc(nm(s,lv))}, ${state}, level ${lv} of 3"><title>${esc(nm(s,lv))}</title>`+
+      (on?`<circle cx="${p.x}" cy="${p.y}" r="${r+8}" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/>`:'')+
+      `<circle class="core" cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${state==='lit'?0:2.5}" ${state==='lit'?'filter="url(#glow)"':''}/>`+
+      `<circle class="ring" cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="transparent"/><circle cx="${p.x}" cy="${p.y}" r="${r+12}" fill="transparent"/>`+
+      `<g transform="translate(${p.x-r*.55} ${p.y-r*.55}) scale(${r*1.1/24})" fill="none" stroke="${txt}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[s.id]||''}</g>`+
+      s.re.map((r2,i)=>`<circle cx="${p.x}" cy="${p.y}" r="${r+4+i*4}" fill="none" stroke="${c}" stroke-opacity="${got(r2[0],s.id)?.9:.35}" stroke-width="1.5" stroke-dasharray="3 4"/>`).join('')+
+      (state==='locked'?lock(p.x-r*.75,p.y+r*.75):'')+
+      (lv?`<circle cx="${p.x+r*.8}" cy="${p.y+r*.8}" r="10" fill="#0b0c10" stroke="${c}" stroke-width="1.5"/><text x="${p.x+r*.8}" y="${p.y+r*.8+3.5}" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-size="10" font-weight="700" fill="${c}">${lv}/3</text>`:'')+`</g>`});
+  const lp=P(632,CRA),pts=COMP.reduce((a,s)=>a+k.L[s.id],0);
+  labels+=`<g text-anchor="middle" font-family="Chakra Petch, sans-serif"><text x="${lp.x}" y="${lp.y+2}" fill="${CR.c}" font-size="16" font-weight="700" letter-spacing=".5">CLINICAL REASONING · ${pts}</text><text x="${lp.x}" y="${lp.y+20}" fill="#8a8fa3" font-size="12">more courses coming soon</text></g>`;
+  svg.innerHTML=`<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5"/></filter><filter id="blur2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>`+
+    BR.filter(b=>b!==CR).map(soonBranch).join('')+linksSvg(k)+under+`<g class="soon" filter="url(#blur)" opacity=".7">${soon}</g>`+back+front+nodes+labels;
+  drawStats(k);drawPanel(k);drawCourses(k);
+}
+function short(t){return t.split(':')[0]}
+const levels=k=>COMP.reduce((a,s)=>a+k.L[s.id],0);
+function branchLevels(k){const b={};BR.forEach(x=>b[x.id]=0);COMP.forEach(s=>b[s.b||'cr']+=k.L[s.id]);return b}
+function title(k){k=k||calc();const b=branchLevels(k),tot=Object.values(b).reduce((a,v)=>a+v,0),n=badgeCount();
+  if(!tot)return{name:'Newcomer',cls:'',tier:'',ti:-1,c:'#eef0f6',key:null,b,tot};
+  const top=Object.entries(b).sort((x,y)=>y[1]-x[1]),active=top.filter(x=>x[1]>0).length;
+  const ti=TIERS.filter(t=>n>=t.badges).length-1,even=top.filter(x=>x[1]>0&&x[1]>=.6*top[0][1]).length;
+  if(even>=2){const br=Math.min(6,even);return{name:BREADTH[br][ti],cls:`All-rounder · ${br} branches`,tier:TIERS[ti].n,ti,br,c:CLASSES.all.c,key:'all',b,tot}}
+  const key=top[0][0],C=CLASSES[key];
+  return{name:C.tiers[ti],cls:C.cls,tier:TIERS[ti].n,ti,c:C.c||(BR.find(x=>x.id===key)||CR).c,key,b,tot}}
+function rank(){return title().name}
+const badgeCount=()=>doneList().filter(id=>BADGES[id]).length;
+const rIcon=(key,cls)=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RICON[key]}</svg>`;
+function badgeArt(cid,earned,size){const b=BADGES[cid];const id='bg'+cid+size;
+  return`<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#f5b800"/></linearGradient></defs>
+  <path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="${earned?`url(#${id})`:'#141722'}" stroke="${earned?'#fff3b0':'#3a3d48'}" stroke-width="2"/>
+  <path d="M32 11l18 10.5v21L32 53 14 42.5v-21z" fill="none" stroke="${earned?'#7a5a00':'#2a2d38'}" stroke-width="1.6" stroke-dasharray="${earned?'0':'3 3'}"/>
+  ${b&&earned?`<g transform="translate(18 18) scale(1.1667)" fill="none" stroke="#3d2c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[b.icon]}</g>`:`<text x="32" y="39" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="20" fill="#3a3d48">?</text>`}</svg>`}
+let viewCls=null,justPicked=null;
+function drawBadges(){
+  const k=calc(),n=badgeCount(),T=title(k),C=CLASSES[T.key||'cr'],nxt=TIERS[T.ti+1];
+  const slots=COURSES.map(c=>{const e=done(c.id)&&BADGES[c.id];
+    return`<div class="slot ${e?'got':''}">${badgeArt(c.id,e,72)}<b>${c.status==='live'&&BADGES[c.id]?esc(BADGES[c.id].name):'Coming soon'}</b><small>${c.status==='live'?esc(c.id)+(e?' · earned':' · complete every module'):'future course'}</small></div>`}).join('');
+  const tname=i=>T.key==='all'?BREADTH[T.br][i]:C.tiers[i];
+  const path=TIERS.map((t,i)=>`<li class="${T.ti>=i?'on':''}" style="${T.ti>=i?'color:'+T.c+';border-color:'+T.c+'80':''}">${cIcon(T.key,i,T.br,'rsm')}<span>${esc(tname(i))}</span><small>${t.n} · ${i?t.badges+' badges':'first skill'}</small></li>`).join('');
+  const V=viewCls||T.key||'cr',VC=CLASSES[V],vcol=VC.c||(BR.find(x=>x.id===V)||CR).c,vbr=V==='all'?(T.key==='all'?T.br:2):0,mine=V===T.key;
+  const vpath=TIERS.map((t,i)=>{const lit=mine&&T.ti>=i;return`<li class="${lit?'on':'pv'}" style="color:${vcol};border-color:${vcol}${lit?'99':'33'}">${cIcon(V,i,vbr,'rsm')}<span>${esc(V==='all'?BREADTH[vbr][i]:VC.tiers[i])}</span><small>${t.n} · ${i?t.badges+' badges':'first skill'}</small></li>`}).join('');
+  const classes=Object.entries(CLASSES).map(([key,cl])=>{const col=cl.c||(BR.find(x=>x.id===key)||{}).c,pct=key==='all'?null:(T.tot?Math.round(100*T.b[key]/T.tot):0),on=T.key===key;
+    return`<div class="cls ${on?'on':''} ${key===V?'pick':''} ${key===justPicked?'motion':''}" style="--cc:${col}" data-cls="${key}" data-flip="${key===justPicked?1:''}" title="${esc(cl.cls+': '+(cl.desc||''))}" role="button" tabindex="0" aria-pressed="${key===V}"><span style="color:${col}">${cIcon(key,on?T.ti:0,key==='all'?(on?T.br:2):0,'rcls')}</span><b>${esc(cl.cls)}</b><small>${key==='all'?'2 to 6 branches grown evenly':esc(BR.find(x=>x.id===key).name)}</small>${pct===null?'':`<i><em style="width:${pct}%"></em></i>`}</div>`}).join('');
+  document.getElementById('badgeCase').innerHTML=`<div class="rankrow"><div class="rankme" style="color:${T.c}"><span class="${st.f?'og':''}" style="display:flex;flex:none">${cIcon(T.key,T.ti,T.br,'rbig')}</span><div><div class="br" style="color:${T.c}">Your rank</div><h3 style="color:var(--ink)">${esc(T.name)}</h3>${st.f?`<div class="ogtag">✦ Founding member</div>`:''}${T.ti>=0?`<div><button type="button" class="sharebtn" data-share="rank" style="margin:4px 0">⤴ ${tx('Share my rank','分享我的稱號')}</button></div><div id="rankShareBox"></div>`:''}<div class="muted">${T.cls?`${esc(T.cls)} · ${esc(T.tier)} · `:''}${n} badge${n===1?'':'s'}${T.ti<0?' · learn a skill to get your first rank':nxt?` · ${nxt.badges-n} more badge${nxt.badges-n===1?'':'s'} to become ${esc(tname(T.ti+1))}`:' · top tier'}</div></div></div>
+   <ol class="ladder">${path}</ol></div>
+   <h3 style="font-size:16px;margin:0 0 8px">Your class</h3><p class="muted" style="margin:0 0 10px">Your class follows the branch you grow most. Grow two or more branches evenly and you become an All-rounder, with its own titles for 2, 3, 4, 5 or 6 branches, from Hybrid (2) up to Explorer (6).</p>
+   <div class="classes">${classes}</div>
+   <div class="pvbox" style="--cc:${vcol}"><div class="pvh">${esc(VC.cls)} path</div><p class="pvdesc">${esc(VC.desc||'')}</p><ol class="ladder">${vpath}</ol><p class="muted pvnote">Tap a class to preview its path.</p></div>
+   <h3 style="font-size:16px;margin:22px 0 10px">Badges</h3>
+   <div class="slots">${slots}</div>`}
+function drawStats(k){
+  const n=badgeCount(),T=title(k);
+  document.getElementById('stats').innerHTML=`<div class="stat"><b>${COMP.filter(s=>k.state[s.id]==='lit').length}/${COMP.length}</b><span>skills learned</span></div><div class="stat"><b>${n}</b><span>badge${n===1?'':'s'}</span></div><div class="stat"><b style="color:${T.c};display:flex;align-items:center;gap:8px"><span class="${st.f?'og':''}" style="display:flex">${cIcon(T.key,T.ti,T.br,'rhead')}</span>${esc(T.name)}</b><span>${T.cls?esc(T.cls)+' · '+esc(T.tier):'your rank'}</span></div><button type="button" class="langbtn" id="langBtn" aria-label="${LANG==='zh'?'Switch to English':'切換成中文'}">${LANG==='zh'?'EN':'中文'}</button><button type="button" class="langbtn" id="sndBtn" aria-pressed="${SFX.on}" aria-label="${SFX.on?'Mute sounds':'Turn sounds on'}">${SFX.on?'🔊':'🔇'}</button><button type="button" class="savebtn" id="saveTop">Save progress${unsaved()>0&&lsGet(NKEY,'0')==='1'?'<i class="dot" aria-label="unsaved progress"></i>':''}</button>`;
+  setTitle();
+  document.getElementById('sndBtn').onclick=()=>{SFX.toggle();drawStats(calc())};
+  document.getElementById('langBtn').onclick=()=>{try{localStorage.setItem('pst-lang',LANG==='zh'?'en':'zh')}catch(e){}location.reload()};
+  document.getElementById('saveTop').onclick=()=>{copy(progCode(),'Progress code copied. Paste it into LINE, your notes or an email to yourself.');markSaved();const sm=document.getElementById('shareMsg');sm.scrollIntoView({behavior:'smooth',block:'center'})};
+  drawBadges();
+}
+const modal=document.getElementById('modal'),mBody=document.getElementById('mBody');let lastFocus=null,mMsg='';
+function openModal(){if(modal.hidden){lastFocus=document.activeElement;modal.hidden=false;document.body.style.overflow='hidden'}drawPanel(calc());const f=mBody.querySelector('input');(f||document.getElementById('mClose')).focus()}
+function closeModal(keep){modal.hidden=true;document.body.style.overflow='';if(!keep){mMsg='';if(lastFocus&&lastFocus.focus)lastFocus.focus();if(pendingRemind&&document.getElementById('award').hidden)setTimeout(showRemind,250)}}
+function drawPanel(k){
+  if(modal.hidden)return;
+  const s=byId[sel.id];if(!s)return;const lv=k.L[s.id],c=byC[s.c],x=MODS.find(m=>m.c===s.c&&m.id===s.id);
+  const st8={lit:'Learned',open:'Ready to learn',locked:'Locked: learn the skill before it first'}[k.state[s.id]];
+  const path=[1,2,3].map(l=>{const src=srcOf(s,l),have=lv>=l,isNext=l===lv+1;
+    const where=src&&byC[src.c].status==='live'?`${esc(src.c)}${src.mod?' · '+esc(src.mod):''}`:'Course coming soon';
+    return`<li style="${have?'':'opacity:'+(isNext?1:.6)}"><span><b style="font-family:'Chakra Petch',sans-serif;color:${have?CR.c:'var(--ink)'}">LV${l} · ${esc(nm(s,l))}</b><br><small>${where}</small></span><span class="tag ${have?'on':''}">${have?'Learned':isNext?'Next':'Locked'}</span></li>`}).join('');
+  const nextL=lv<3?lv+1:null,nsrc=nextL&&srcOf(s,nextL),liveNext=nsrc&&byC[nsrc.c].status==='live';
+  const own=modsOf(s.c).map(m=>byId[m.id]);
+  mBody.innerHTML=`<div class="mhead"><div class="badge ${lv?'on':''} ${popBadge?'pop':''}">${icon(s.id,'bico')}</div><div><div class="br" style="color:${CR.c}">Clinical reasoning · LV${lv} of 3</div><h2 id="mTitle" style="margin:2px 0 0;line-height:1.15">${esc(nm(s,lv))}</h2></div></div>
+   <div class="muted">${st8} · first learned in ${esc(c.id)} · ${esc(s.mod)}</div>
+   ${(()=>{const u=(x&&x.url)||SKOOL_COURSE[s.c]||'';return /^https:\/\/(www\.)?skool\.com\//.test(u)?`<a class="skoolbtn" href="${esc(u)}" target="_blank" rel="noopener">Open in Skool ↗</a>`:''})()}
+   <div class="pips">${[0,1,2].map(i=>`<i style="${i<lv?'background:'+CR.c:''}"></i>`).join('')}</div>
+   <p>${esc(s.desc)}</p>
+   ${!lv&&x?`<form id="mForm" class="row" style="margin:0 0 4px"><input type="text" id="mCode" placeholder="Code from the end of ${esc(s.mod.split(' · ')[0])}" autocomplete="off" aria-label="Module code" style="flex:1 1 200px"><button class="go" type="submit">Unlock</button></form>`:''}
+   <p class="msg" id="mMsg" style="color:${mMsg.startsWith('!')?'#ff8080':'#34f58a'}">${esc(mMsg.replace(/^!/,''))}</p>
+   ${nextL?`<p style="margin:0;padding:10px 12px;border:1px dashed ${CR.c};border-radius:10px"><span class="muted">${lv?'Can level up to':'Learn it as'}</span><br><b style="font-family:'Chakra Petch',sans-serif;color:${CR.c}">${esc(nm(s,nextL))}</b> <span class="muted">${lv===0?'in '+esc(c.id)+' · '+esc(s.mod):liveNext?'in '+esc(nsrc.c)+' · '+esc(byC[nsrc.c].title):'in a course coming soon'}</span></p>`:`<p class="muted">Fully levelled.</p>`}
+   <h3 style="font-size:16px;margin:18px 0 0">Level path</h3><ul class="list courses" style="max-height:none">${path}</ul>
+   <h3 style="font-size:16px;margin:18px 0 0">Skills in ${esc(c.id)} <span class="muted">· ${own.filter(o=>got(s.c,o.id)).length}/${own.length}${done(c.id)?' · course complete':''}</span></h3>
+   <div class="muted" style="font-size:13px">${esc(c.title)}</div>
+   <ul class="list courses" style="max-height:none">${own.map(o=>k.vis[o.id]?`<li class="pick" data-skill="${o.id}" tabindex="0" style="${o.id===s.id?'background:#151824':''}"><span>${icon(o.id)}${esc(o.mod.split(' · ')[0])} · ${esc(nm(o,Math.max(1,k.L[o.id])))}</span>`:`<li style="opacity:.6"><span>${esc(o.mod.split(' · ')[0])} · Hidden skill</span><span class="tag ${got(s.c,o.id)?'on':''}">${got(s.c,o.id)?'Learned':'Not yet'}</span></li>`).join('')}</ul>
+   <p class="muted" style="margin-top:14px;font-size:13px">Sole et al. 2019, Table 2 · ${esc(s.sole)}</p>`;
+  popBadge=false;
+}
+function drawCourses(k){
+  document.getElementById('chips').innerHTML=`<button class="chip" type="button" data-c="" aria-pressed="${!selC}">Whole tree</button>`+COURSES.filter(c=>c.status==='live').map(c=>`<button class="chip" type="button" data-c="${c.id}" aria-pressed="${selC===c.id}">${esc(c.id)}</button>`).join('');
+  const C=byC[selC];document.getElementById('showing').textContent=C?`Showing ${C.id} · ${C.title} · ${LVN[C.lvl]}`:'Showing the whole tree';
+}
+const tree=document.getElementById('tree');
+const pick=e=>{const g=e.target.closest('.node');if(!g)return;
+  if(g.dataset.course)return;sel={t:'comp',id:g.dataset.id};mMsg='';
+  draw();openModal();if(false){const n=tree.querySelector(g.dataset.course?`[data-course="${g.dataset.course}"].node`:`[data-id="${g.dataset.id}"]`);if(n)n.focus()}};
+tree.addEventListener('click',pick);
+tree.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
+const pickC=e=>{const b=e.target.closest('[data-c]');if(!b)return;selC=b.dataset.c||null;draw()};
+document.getElementById('chips').addEventListener('click',pickC);
+const say=(id,t,c)=>{const m=document.getElementById(id);m.textContent=t;m.style.color=c||'var(--dim)'};
+let animId=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fullVB=()=>innerWidth<640?[250,150,800,800]:[0,0,1300,1300];let FULL=fullVB(),VB=FULL.slice(),busyZoom=false;document.getElementById('tree').setAttribute('viewBox',FULL.join(' '));
+/* device + install mode: re-fit the tree when the screen size or orientation changes */
+const setDevice=()=>{const w=innerWidth,d=w<640?'phone':w<1100?'tablet':'desktop',r=document.documentElement;r.dataset.device=d;
+  r.classList.toggle('installed',matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true);
+  const nf=fullVB();if(nf.join()!==FULL.join()){const was=VB.join()===FULL.join();FULL=nf;if(was&&!busyZoom){VB=FULL.slice();document.getElementById('tree').setAttribute('viewBox',FULL.join(' '))}}};
+setDevice();let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(setDevice,150)});matchMedia('(display-mode: standalone)').addEventListener?.('change',setDevice);
+function zoomTo(to,ms){const from=VB.slice(),svg=document.getElementById('tree'),t0=performance.now();
+  return new Promise(res=>{const step=t=>{const u=Math.min(1,(t-t0)/ms),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;VB=from.map((v,i)=>v+(to[i]-v)*e);svg.setAttribute('viewBox',VB.join(' '));u<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)})}
+async function unlockAnim(id,courseDone,rankBefore){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,s=byId[id],p=pos(s),k0=calc();
+  const par=s.p.map(x=>byId[x]).find(x=>k0.state[x.id]==='lit'),from=par?pos(par):P(80,CRA),fr=par?R(par):20;
+  closeModal(true);
+  if(!reduce){
+    animId=id;draw();
+    {const tb=document.getElementById('treeBox').getBoundingClientRect();window.scrollTo({top:window.scrollY+tb.top+tb.height/2-innerHeight/2,behavior:'smooth'})}await sleep(550);
+    const cx=(p.x+from.x)/2,cy=(p.y+from.y)/2,sz=Math.max(380,Math.hypot(p.x-from.x,p.y-from.y)+260);
+    await zoomTo([cx-sz/2,cy-sz/2,sz,sz],800);
+    const svg=document.getElementById('tree'),d=edge(from,fr,p,R(s)),L=Math.hypot(p.x-from.x,p.y-from.y);
+    svg.insertAdjacentHTML('beforeend',`<g id="fx"><path id="fxLine" d="${d}" stroke="#fff6c2" stroke-width="7" stroke-linecap="round" fill="none" filter="url(#glow)" stroke-dasharray="${L}" stroke-dashoffset="${L}" style="transition:stroke-dashoffset .8s ease-in-out"/></g>`);
+    await sleep(30);SFX.play('whoosh');document.getElementById('fxLine').style.strokeDashoffset='0';await sleep(820);
+    SFX.play('charge');document.getElementById('fx').insertAdjacentHTML('beforeend',`<g class="spin"><circle cx="${p.x}" cy="${p.y}" r="${R(s)+11}" fill="none" stroke="${CR.c}" stroke-width="3" stroke-dasharray="10 8" filter="url(#glow)"/><circle cx="${p.x}" cy="${p.y-R(s)-11}" r="4" fill="#fff"/></g>`);
+    await sleep(950);
+    animId=null;draw();SFX.play('unlock');
+    svg.insertAdjacentHTML('beforeend',`<circle class="ringout" cx="${p.x}" cy="${p.y}" r="${R(s)+4}" fill="none" stroke="#fff6c2" stroke-width="4"/><circle class="ringout r2" cx="${p.x}" cy="${p.y}" r="${R(s)+4}" fill="none" stroke="${CR.c}" stroke-width="3"/>`);
+    await sleep(900);
+    await zoomTo(FULL,800);
+  }else{animId=null;draw();SFX.play('unlock')}
+  const nowT=title();if(!(courseDone&&BADGES[s.c])&&nowT.name!==rankBefore)mMsg+=` · New rank: ${nowT.name} (${nowT.cls})`;
+  checkRemind();popBadge=true;openModal();
+  if(courseDone&&BADGES[s.c])showAward(s.c,rankBefore);else if(nowT.name!==rankBefore)showRankAward();
+}
+let popBadge=false;
+/* ---- Sound: tiny synthesized effects (Web Audio, no files). Japanese "in" scale plucks, koto-like. Mute toggle in header (pst-sound). ---- */
+const SFX=(()=>{let ctx=null,on=(()=>{try{return localStorage.getItem('pst-sound')!=='0'}catch(e){return true}})();
+  const ac=()=>{if(!on)return null;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}catch(e){return null}};
+  const N={E4:329.6,F4:349.2,A4:440,B4:493.9,C5:523.3,E5:659.3,F5:698.5,A5:880,B5:987.8,C6:1046.5,E6:1318.5};
+  function pluck(c,f,t,d=.9,v=.18){const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();
+    o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.01;lp.type='lowpass';lp.frequency.setValueAtTime(f*8,t);lp.frequency.exponentialRampToValueAtTime(f*1.5,t+d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0008,t+d);
+    const g2=c.createGain();g2.gain.value=.25;o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(c.destination);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05)}
+  function bell(c,f,t,d=1.8,v=.08){[1,2.76,5.4].forEach((m,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v/(i+1),t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+d/(i+1));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d)})}
+  function taiko(c,t,v=.5){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(48,t+.35);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.5)}
+  function noise(c,t,d,f0,f1,v,q=1.2){const b=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+    const src=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();src.buffer=b;bp.type='bandpass';bp.Q.value=q;bp.frequency.setValueAtTime(f0,t);bp.frequency.exponentialRampToValueAtTime(f1,t+d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+d*.3);g.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(bp);bp.connect(g);g.connect(c.destination);src.start(t)}
+  /* chiptune voice: soft square with quick decay and a touch of vibrato */
+  function chip(c,f,t,d=.18,v=.07,type='square'){v*=1.5;const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter(),lfo=c.createOscillator(),lg=c.createGain();
+    if(type==='square'){c._soft=c._soft||c.createPeriodicWave(new Float32Array([0,0,0,0,0,0]),new Float32Array([0,1,.4,.18,.08,.04]));o.setPeriodicWave(c._soft)}else o.type=type;o.frequency.value=f;lp.type='lowpass';lp.frequency.value=Math.min(4200,f*4);lfo.frequency.value=7;lg.gain.value=f*.006;lfo.connect(lg);lg.connect(o.frequency);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setValueAtTime(v,t+d*.55);g.gain.exponentialRampToValueAtTime(.0008,t+d);
+    o.connect(lp);lp.connect(g);g.connect(c.destination);o.start(t);lfo.start(t);o.stop(t+d+.03);lfo.stop(t+d+.03)}
+  const M=n=>440*Math.pow(2,(n-76)/12); // a little lower than written: bright but not shrill // MIDI note -> Hz
+  const seq=(c,t,notes,step,d,v,type)=>notes.forEach((n,i)=>{if(n==null)return;(Array.isArray(n)?n:[n]).forEach(x=>chip(c,M(x),t+i*step,d,v,type))});
+  /* Short, bright, stand-alone effects (no shared theme) */
+  function run(c,t,notes,step,d,v=.075){notes.forEach((n,i)=>{if(n!=null)chip(c,M(n),t+i*step,d,v)})}
+  function pad(c,t,notes,d,v=.03){notes.forEach(n=>chip(c,M(n),t,d,v,'triangle'))}
+  const play={
+    whoosh(c,t){noise(c,t,.6,400,2600,.09)},
+    charge(c,t){run(c,t,[72,76,79],.07,.1,.045)},
+    unlock(c,t){run(c,t,[72,76,79],.065,.14,.07);chip(c,M(84),t+.2,.4,.075);bell(c,M(96),t+.2,.7,.025)},
+    rank(c,t){run(c,t,[72,76,79,84],.075,.14,.072);run(c,t+.33,[83,84],.07,.12,.065);chip(c,M(88),t+.48,.6,.08);
+      pad(c,t+.48,[72,76,79],.6);chip(c,M(48),t,.3,.08,'triangle');chip(c,M(48),t+.48,.5,.08,'triangle');bell(c,M(100),t+.5,.9,.025)},
+    badge(c,t){run(c,t,[67,72,76],.075,.13,.07);run(c,t+.27,[74,77,81],.075,.13,.07);run(c,t+.54,[79,84],.075,.13,.072);
+      chip(c,M(88),t+.7,.8,.08);pad(c,t+.7,[72,76,79,84],.8,.032);
+      chip(c,M(43),t,.25,.08,'triangle');chip(c,M(50),t+.27,.25,.08,'triangle');chip(c,M(48),t+.7,.7,.09,'triangle');
+      noise(c,t+.7,.6,3500,5000,.03,.6);bell(c,M(100),t+.72,1.1,.025)},
+    share(c,t){noise(c,t,.05,2400,1600,.18,.7);chip(c,M(81),t+.06,.1,.06);chip(c,M(88),t+.15,.28,.065)},
+    tap(c,t){chip(c,M(84),t,.06,.04)}};
+  return{render(name,sec=3){const c=new OfflineAudioContext(1,44100*sec,44100);play[name](c,.05);return c.startRendering()},play(name){const c=ac();if(!c||!play[name])return;try{play[name](c,c.currentTime+.02)}catch(e){}},
+    get on(){return on},toggle(){on=!on;try{localStorage.setItem('pst-sound',on?'1':'0')}catch(e){}return on}}})();
+/* ---- Share cards: a 1080x1350 image of a rank-up or badge, for IG, LINE, Threads ----
+   SHARE_LINK: put the Skool join link (or the tree's public link) here; it is printed on the card and in the caption. */
+const SHARE_LINK='@australiaphysio';
+const ZH=LANG==='zh',tx=(en,zh)=>ZH?zh:en;
+function svgImg(svgStr,color){return new Promise((ok,no)=>{let s=svgStr.replace(/<svg\b([^>]*)>/,(m,a)=>{a=a.replace(/\sclass="[^"]*"/,'').replace(/\s(width|height)="[^"]*"/g,'');a=a.replace(/\sstyle="[^"]*"/,'');return`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" style="color:${color}"${a}>`});
+  const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)})}
+function wrapLines(ctx,t,maxW,maxL){const out=[];let line='';const toks=t.match(/[A-Za-z0-9'’,.!?()\-]+\s*|\s+|./g)||[];
+  for(const tk of toks){const test=line+tk;if(ctx.measureText(test).width>maxW&&line){out.push(line.trim());line=tk.trimStart();if(out.length===maxL)break}else line=test}
+  if(out.length<maxL&&line.trim())out.push(line.trim());
+  if(out.length===maxL&&toks.join('').length>out.join('').length+2){let l=out[maxL-1];while(ctx.measureText(l+'…').width>maxW)l=l.slice(0,-1);out[maxL-1]=l+'…'}return out}
+async function makeCard(kind,cid){const k=calc(),T=title(k),W=1080,H=1350;
+  try{await document.fonts.ready}catch(e){}
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const col=kind==='badge'?'#ffd21f':(T.ti<0?'#eef0f6':T.c),F='"Chakra Petch","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+  g.fillStyle='#0b0c10';g.fillRect(0,0,W,H);
+  let rg=g.createRadialGradient(W/2,470,40,W/2,470,560);rg.addColorStop(0,col+'55');rg.addColorStop(1,'#0b0c1000');g.fillStyle=rg;g.fillRect(0,0,W,H);
+  g.strokeStyle='#ffffff10';g.lineWidth=2;for(let x=0;x<=W;x+=60){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<=H;y+=60){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  g.strokeStyle=col;g.lineWidth=6;g.strokeRect(36,36,W-72,H-72);
+  g.textAlign='center';g.fillStyle='#8a8fa3';g.font=`600 34px ${F}`;g.fillText(st.n?tx(`${st.n.toUpperCase()}'S PHYSIO SKILL TREE`,`${st.n} 的物理治療技能樹`):tx('PHYSIO SKILL TREE','物理治療技能樹  ·  PHYSIO SKILL TREE'),W/2,118);
+  // emblem
+  g.save();g.shadowColor=col;g.shadowBlur=60;g.strokeStyle=col;g.lineWidth=8;g.beginPath();g.arc(W/2,470,250,0,7);g.stroke();g.restore();
+  g.setLineDash([4,18]);g.strokeStyle=col+'aa';g.lineWidth=4;g.beginPath();g.arc(W/2,470,282,0,7);g.stroke();g.setLineDash([]);
+  if(st.f){g.strokeStyle='#f5d488';g.lineWidth=5;g.beginPath();g.arc(W/2,470,306,0,7);g.stroke()}
+  try{const art=kind==='badge'?badgeArt(cid,true,600):cIcon(T.key,T.ti,T.br,'x',true);const im=await svgImg(art,col);const z=kind==='badge'?360:(T.ti<0?300:380);g.drawImage(im,W/2-z/2,470-z/2,z,z)}catch(e){}
+  // words
+  const kicker=kind==='badge'?tx('BADGE EARNED','徽章到手！'):tx('RANK UP','晉升！');
+  const name=kind==='badge'?BADGES[cid].name:T.name;
+  const sub=kind==='badge'?tx(`Completed ${cid}`,`完成 ${cid}`)+' · '+byC[cid].title:`${T.cls} · ${T.tier}`;
+  g.fillStyle=col;g.font=`700 44px ${F}`;g.fillText(kicker,W/2,848);
+  g.fillStyle='#ffffff';let fs=104;g.font=`700 ${fs}px ${F}`;while(g.measureText(name).width>W-160&&fs>56){fs-=6;g.font=`700 ${fs}px ${F}`}g.fillText(name,W/2,960);
+  g.fillStyle=col;g.font=`600 38px ${F}`;wrapLines(g,sub,W-200,2).forEach((l,i)=>g.fillText(l,W/2,1024+i*48));
+  const desc=kind==='badge'?(T.name&&T.ti>=0?tx(`Rank: ${T.name} (${T.cls} · ${T.tier})`,`目前稱號：${T.name}（${T.cls}・${T.tier}）`):''):((CLASSES[T.key]||{}).tdesc||[])[T.ti]||'';
+  g.fillStyle='#c9cdd8';g.font=`400 32px ${F}`;wrapLines(g,desc,W-220,2).forEach((l,i)=>g.fillText(l,W/2,1118+i*44));
+  // footer
+  g.fillStyle=col;g.fillRect(36,H-170,W-72,134);
+  g.fillStyle='#0b0c10';g.font=`700 40px ${F}`;g.fillText(tx('Light up your own skill tree','一起來點亮你的技能樹'),W/2,H-106);
+  g.font=`600 30px ${F}`;const ft=(st.f?tx('✦ Founding member  ·  ','✦ 創始成員  ·  '):'')+((SHARE_LINK?SHARE_LINK:'')||tx(`${levels(k)} skill levels · ${badgeCount()} badges`,`${levels(k)} 個技能等級 · ${badgeCount()} 枚徽章`));
+  const tw=g.measureText(ft).width,gx=SHARE_LINK?W/2-tw/2-26:0;g.fillText(ft,W/2+(SHARE_LINK?22:0),H-62);
+  if(SHARE_LINK){const x=W/2+22-tw/2-50,y=H-92,z=36;g.strokeStyle='#0b0c10';g.lineWidth=4;g.beginPath();g.roundRect?g.roundRect(x,y,z,z,10):g.rect(x,y,z,z);g.stroke();g.beginPath();g.arc(x+z/2,y+z/2,8,0,7);g.stroke();g.fillStyle='#0b0c10';g.beginPath();g.arc(x+z-9,y+9,2.6,0,7);g.fill()}
+  return cv}
+function shareCaption(kind,cid){const T=title();
+  const head=kind==='badge'?tx(`I just earned the ${BADGES[cid].name} by completing ${cid}!`,`我完成了 ${cid}，拿到「${BADGES[cid].name}」！`):tx(`I just ranked up to ${T.name} (${T.cls} · ${T.tier}) on my physio skill tree!`,`我在物理治療技能樹晉升為「${T.name}」（${T.cls}・${T.tier}）！`);
+  return head+(SHARE_LINK?'\n'+tx(`Follow us on Instagram ${SHARE_LINK} to start your own skill tree`,`追蹤 IG ${SHARE_LINK}，一起來點亮你的技能樹`)+'\n#物理治療 #物理治療師 #臨床推理':'')}
+async function doShare(kind,cid,box){box.innerHTML=`<p class="muted">${tx('Making your card…','正在製作分享圖…')}</p>`;
+  let cv;try{cv=await makeCard(kind,cid)}catch(e){box.innerHTML=`<p class="muted">${tx('Could not make the card on this device.','這台裝置無法製作分享圖。')}</p>`;return}
+  const cap=shareCaption(kind,cid);SFX.play('share');
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const file=blob&&new File([blob],'physio-skill-tree.png',{type:'image/png'});
+  try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:cap});box.innerHTML='';return}}catch(e){if(e&&e.name==='AbortError'){box.innerHTML='';return}}
+  const url=cv.toDataURL('image/png');
+  box.innerHTML=`<img class="shareimg" src="${url}" alt="${esc(cap)}"><p class="muted" style="margin:8px 0">${matchMedia('(pointer:coarse)').matches?tx('Press and hold the image to save it, then post it to IG, Threads or LINE.','長按圖片即可儲存，再分享到 IG、Threads 或 LINE。'):tx('Right-click the image to save it, then post it anywhere.','在圖片上按右鍵另存，就能分享到任何地方。')}</p><button type="button" class="sharecap">${tx('Copy caption','複製貼文文字')}</button>`;
+  box.querySelector('.sharecap').onclick=()=>navigator.clipboard.writeText(cap).then(()=>{box.querySelector('.sharecap').textContent=tx('Caption copied ✓','已複製 ✓')},()=>{})}
+
+function showRankAward(){const aw=document.getElementById('award'),T=title();SFX.play('rank');
+  document.getElementById('awBody').innerHTML=`<div class="awbadge motion" style="color:${T.c}">${cIcon(T.key,T.ti,T.br,'rbig')}</div><div class="br" style="color:${T.c}">${tx('Rank up','晉升')}</div><h2 id="awTitle" style="margin:6px 0 4px">${esc(T.name)}</h2><p style="margin:0;color:${T.c}">${esc(T.cls)} · ${esc(T.tier)}</p><p style="margin:10px 0;color:var(--ink)">${esc(((CLASSES[T.key]||{}).tdesc||[])[T.ti]||'')}</p><div class="row" style="justify-content:center"><button type="button" id="awShare" class="sharebtn">⤴ ${tx('Share','分享')}</button><button class="go" type="button" id="awOk">${tx('Nice!','太好了！')}</button></div><div id="awShareBox"></div>`;
+  aw.hidden=false;document.getElementById('awOk').focus();document.getElementById('awOk').onclick=()=>{aw.hidden=true;drawStats(calc());if(pendingRemind)setTimeout(showRemind,250)};
+  document.getElementById('awShare').onclick=()=>doShare('rank',null,document.getElementById('awShareBox'))}
+function showAward(cid,rankBefore){const aw=document.getElementById('award'),T=title();SFX.play('badge');
+  document.getElementById('awBody').innerHTML=`<div class="awbadge">${badgeArt(cid,true,150)}</div><div class="br" style="color:${CR.c}">Badge earned · ${esc(cid)} complete</div><h2 id="awTitle" style="margin:6px 0 4px">${esc(BADGES[cid].name)}</h2>${T.name!==rankBefore?`<p style="margin:10px 0 0;display:flex;gap:10px;align-items:center;justify-content:center;color:${T.c}">${cIcon(T.key,T.ti,T.br,'rhead')}<span style="color:var(--ink)">Rank up: <b style="color:${T.c}">${esc(T.name)}</b> <span class="muted">${esc(T.cls)} · ${esc(T.tier)}</span></span></p>`:''}<p class="muted">Find it in your badge case below the tree.</p><div class="row" style="justify-content:center"><button type="button" id="awShare" class="sharebtn">⤴ ${tx('Share','分享')}</button><button class="go" type="button" id="awOk">Nice!</button></div><div id="awShareBox"></div>`;
+  document.getElementById('awShare').onclick=()=>doShare('badge',cid,document.getElementById('awShareBox'));
+  aw.hidden=false;document.getElementById('awOk').focus();document.getElementById('awOk').onclick=()=>{aw.hidden=true;drawStats(calc())}}
+mBody.addEventListener('submit',async e=>{e.preventDefault();
+  const v=(document.getElementById('mCode')||{}).value.trim().toUpperCase(),hv=v?await codeHash(v):'',x=MODS.find(x=>x.h===hv);
+  if(!x){mMsg='!That code does not match a module. Check the last lesson of the module.';drawPanel(calc());const f=document.getElementById('mCode');if(f){f.value=v;f.focus()}return}
+  const s=byId[x.id],l=x.c===s.c?byC[x.c].lvl:s.re.find(r=>r[0]===x.c)[1];
+  const wasLit=calc().state[x.id]==='lit',wasDone=done(x.c),rb=rank();
+  if(!got(x.c,x.id)){st.m.push(x.c+':'+x.id);save()}
+  sel={t:'comp',id:x.id};const k=calc();
+  mMsg=k.state[x.id]==='lit'?`Skill learned: ${nm(s,l)}${done(x.c)?` · ${x.c} complete!`:''}`:`Logged ${nm(s,l)}. It lights up once the skill before it is learned.`;
+  if(k.state[x.id]==='lit'&&!wasLit){unlockAnim(x.id,!wasDone&&done(x.c),rb);return}
+  draw()});
+const pickSkill=e=>{const li=e.target.closest('[data-skill]');if(!li)return;sel={t:'comp',id:li.dataset.skill};mMsg='';draw();openModal()};
+mBody.addEventListener('click',pickSkill);mBody.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-skill]'))pickSkill(e)});
+document.getElementById('mClose').addEventListener('click',()=>closeModal());
+modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)closeModal()});
+const SKEY='pst-saved',NKEY='pst-noremind';
+const lsGet=(k2,d)=>{try{const v=localStorage.getItem(k2);return v===null?d:v}catch(e){return d}},lsSet=(k2,v)=>{try{localStorage.setItem(k2,v)}catch(e){}};
+const progCode=()=>'PST4.'+btoa(JSON.stringify(st));
+const unsaved=()=>st.m.length-(+lsGet(SKEY,0)||0);
+const markSaved=()=>{lsSet(SKEY,st.m.length);lsSet('pst-remindAt',st.m.length);drawStats(calc())};
+let pendingRemind=false;
+function checkRemind(){if(lsGet(NKEY,'0')==='1')return;const at=+lsGet('pst-remindAt',0)||0;if(unsaved()>=3&&st.m.length-at>=3)pendingRemind=true}
+function showRemind(){pendingRemind=false;lsSet('pst-remindAt',st.m.length);const r=document.getElementById('remind');
+  document.getElementById('rmBody').innerHTML=`<h2 id="rmTitle" style="margin:0 0 6px">Save your progress</h2><p class="muted" style="margin:0 0 12px">You've learned ${unsaved()} new skill${unsaved()===1?'':'s'} since your last save. Your tree lives on this device only, so if you switch phones or clear your browser it's gone. Copy your progress code and keep it in LINE, your notes or an email to yourself.</p>
+   <textarea readonly id="rmCode" style="min-height:70px;font-size:13px">${esc(progCode())}</textarea>
+   <div class="row"><button class="go" type="button" id="rmCopy">Copy progress code</button><button type="button" id="rmLater">Later</button></div><p class="msg" id="rmMsg"></p>
+   <label style="display:flex;gap:10px;align-items:center;margin-top:6px;color:var(--ink)"><input type="checkbox" id="rmNo" style="width:20px;height:20px"> Don't show this again</label>`;
+  r.hidden=false;document.getElementById('rmCopy').focus();
+  const done2=()=>{if(document.getElementById('rmNo').checked)lsSet(NKEY,'1');r.hidden=true;drawStats(calc())};
+  document.getElementById('rmCopy').onclick=()=>{const t=progCode();navigator.clipboard.writeText(t).then(()=>{markSaved();const m=document.getElementById('rmMsg');m.textContent='Copied. Paste it somewhere safe.';m.style.color='#34f58a';setTimeout(done2,900)},()=>{document.getElementById('rmCode').select();const m=document.getElementById('rmMsg');m.textContent='Copy was blocked: select the code above and copy it.';markSaved()})};
+  document.getElementById('rmLater').onclick=done2}
+const copy=(t,okMsg)=>{if(!/^PST\d\./.test(t))t=trText(t);navigator.clipboard.writeText(t).then(()=>say('shareMsg',okMsg,'#34f58a'),()=>{document.getElementById('restore').value=t;say('shareMsg','Copy was blocked, so the text is in the box below: select and copy it.')})};
+document.getElementById('copySum').addEventListener('click',()=>{const k=calc();
+  const dl=doneList(),lit=COMP.filter(s=>k.state[s.id]==='lit');const T=title(k);copy(`My physio skill tree${st.n?` (${st.n})`:''}: ${T.name}${T.cls?` (${T.cls}, ${T.tier})`:''}${st.f?' · ✦ Founding member':''} · ${badgeCount()} badge${badgeCount()===1?'':'s'} · ${lit.length}/${COMP.length} skills learned\nSkills: ${lit.map(s=>nm(s,k.L[s.id])).join(', ')||'just starting'}\nCourses complete: ${dl.join(', ')||'none yet'}`,'Summary copied. Paste it into your homework post.')});
+document.getElementById('copyCode').addEventListener('click',()=>{copy(progCode(),'Progress code copied. Paste it into LINE, your notes or an email to yourself.');markSaved()});
+/* Founding member code: only its SHA-256 hash is stored here. Remove FOUNDER_H (set to '') to close the founding window. */
+const FOUNDER_H='f947d7b0804d53e35a61ca49eaf86c38ec69b33e70f4d71fcb40437032735ca5';
+async function tryFounder(t){if(!FOUNDER_H||!crypto.subtle)return false;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t.trim().toUpperCase()));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===FOUNDER_H}
+document.getElementById('doRestore').addEventListener('click',async()=>{const raw=document.getElementById('restore').value;
+  if(!/^\s*PST\d\./.test(raw)&&await tryFounder(raw)){st.f=1;save();draw();document.getElementById('restore').value='';say('shareMsg','Welcome, founding member! Your tree now wears the gold ring.','#f5d488');return}
+  try{const t=document.getElementById('restore').value.trim().replace(/^PST\d\./,''),v=JSON.parse(atob(t));
+  if(!v||typeof v!=='object')throw 0;st=norm(v);save();draw();say('shareMsg','Progress restored.','#34f58a')}catch(e){say('shareMsg','That progress code could not be read.','#ff8080')}});
+document.getElementById('reset').addEventListener('click',()=>document.getElementById('confirm').classList.add('show'));
+document.getElementById('noReset').addEventListener('click',()=>document.getElementById('confirm').classList.remove('show'));
+document.getElementById('yesReset').addEventListener('click',()=>{st=Object.assign({m:[]},st.f?{f:1}:{},st.n?{n:st.n}:{});save();draw();document.getElementById('confirm').classList.remove('show');say('shareMsg','Progress cleared.')});
+/* ---- UI text in Traditional Chinese (Taiwan) ---- */
+const EX={
+'Physio Skill Tree':'物理治療技能樹',
+'Finish a module, enter its code, and watch your tree light up. The clinical reasoning branch is open now; the other branches open as new courses are released.':'完成一個單元、輸入單元代碼，看著你的技能樹一點一點亮起來。臨床推理分支已經開放，其他分支會隨著新課程推出陸續開放。',
+'Show a course on the tree':'在技能樹上顯示課程','Skill tree. Select a skill to open it.':'技能樹。點選技能即可查看。',
+'Tap a skill to see it, level it up, or enter its module code.':'點一下技能，就能查看內容、升級，或輸入單元代碼。',
+'Rank and badges':'稱號與徽章',
+'Your rank is your class plus your tier. Complete every module in a course to earn its badge; badges raise your tier.':'你的稱號＝職業＋階級。完成一門課程的所有單元就能拿到那門課的徽章，徽章越多，階級越高。',
+'How your tree grows':'技能樹怎麼成長','1 · Do a module':'1 · 完成單元','Watch it and post the homework in the community, as usual.':'看完單元，照常把作業貼到社群。',
+'2 · Enter its code':'2 · 輸入代碼',
+'Each module ends with a code. Tap the skill on the tree and enter it there. Finish every module to complete the course.':'每個單元最後都會有一組代碼。在技能樹上點選對應的技能並輸入，就能點亮它。完成所有單元，就完成整門課程。',
+'3 · Level up':'3 · 升級',
+'Foundation courses take skills to LV1, intermediate to LV2, advanced to LV3. When a later course revisits a skill, it levels up.':'基礎課程讓技能達到 LV1，中階課程到 LV2，進階課程到 LV3。之後的課程再練到同一個技能時，它就會升級。',
+'4 · Earn badges':'4 · 收集徽章',
+'Complete every module in a course to win its badge. Badges raise your tier; the branch you grow most sets your class.':'完成一門課程的所有單元就能贏得徽章。徽章提升你的階級；你成長最多的分支決定你的職業。',
+'5 · Share it':'5 · 分享成果',
+'Copy your summary into your homework post. Likes raise your Skool level and open the next course.':'把技能樹摘要貼到作業貼文裡。大家的按讚會提升你在 Skool 的等級，並解鎖下一門課程。',
+'Share and save':'分享與儲存',
+'Your progress is saved on this device only. Switching phones, using another browser or clearing your browser data will lose it, so copy your progress code and keep it in LINE, your notes or an email to yourself.':'你的進度只存在這台裝置上。換手機、換瀏覽器或清除瀏覽器資料，進度都會消失，所以請複製進度代碼，存到 LINE、記事本，或寄 email 給自己。',
+'Copy my tree summary':'複製技能樹摘要','Copy progress code':'複製進度代碼',
+"Tip: on your phone, use your browser's Share menu →":'小提醒：在手機瀏覽器點「分享」→','Add to Home Screen':'加入主畫面','to open your tree like an app.':'，就能像 App 一樣打開你的技能樹。',
+'Moving device? Paste your progress code':'換裝置了嗎？貼上你的進度代碼','Restore':'還原','Reset':'重設',
+'Clear all progress on this device?':'要清除這台裝置上的所有進度嗎？','Yes, clear it':'確定清除','Keep it':'先不要',
+'Close':'關閉','Module code':'單元代碼','unsaved progress':'有未儲存的進度','Badges':'徽章',
+'Can level up to':'可以升級為','Learn it as':'學會後稱為','Coming soon':'即將推出','Course coming soon':'課程即將推出','coming soon':'即將推出',
+'more courses coming soon':'更多課程即將推出','future course':'未來課程','Learned':'已學會','Level path':'升級路線','Locked':'未解鎖','Newcomer':'新手',
+'Next':'下一級','Not yet':'尚未學會','Save progress':'儲存進度','Showing the whole tree':'目前顯示：整棵技能樹','Unlock':'解鎖','Whole tree':'整棵樹','YOU':'你','Finish a module · Enter its code · Light up a skill':'完成單元 · 輸入代碼 · 點亮技能','Saved on this device only. Copy your progress code before changing phones.':'進度只存在這台裝置，換手機前記得先複製進度碼。','More info':'更多說明','Mute sounds':'關閉音效','Turn sounds on':'開啟音效','Open in Skool ↗':'在 Skool 開啟 ↗','✦ Founding member':'✦ 創始成員','Welcome, founding member! Your tree now wears the gold ring.':'歡迎你，創始成員！你的技能樹已經戴上金環。','Tap a class to preview its path.':'點選任一職業，就能預覽它的晉升之路。',
+'Your class':'你的職業',
+'Your class follows the branch you grow most. Grow two or more branches evenly and you become an All-rounder, with its own titles for 2, 3, 4, 5 or 6 branches, from Hybrid (2) up to Explorer (6).':'你的職業取決於你成長最多的分支。如果平均發展兩個以上的分支，就會成為「全才」，並依平均發展的分支數（2 到 6 個）有各自的稱號，從「跨界者」到「探險家」。',
+'Your rank':'你的稱號','your rank':'你的稱號','skills learned':'已學會技能','badge':'枚徽章','badges':'枚徽章',
+'2 to 6 branches grown evenly':'平均發展 2 到 6 個分支',
+'That code does not match a module. Check the last lesson of the module.':'這組代碼對不上任何單元，請再確認單元最後一課的代碼。',
+'Fully levelled.':'已滿級。','Nice!':'太棒了！','Find it in your badge case below the tree.':'到技能樹下方的徽章區看看吧。',
+'Later':'稍後再說',"Don't show this again":'不要再提醒我','Save your progress':'儲存你的進度',
+'Copied. Paste it somewhere safe.':'已複製，請貼到安全的地方保存。','Copy was blocked: select the code above and copy it.':'無法自動複製，請選取上方代碼後手動複製。',
+'Summary copied. Paste it into your homework post.':'摘要已複製，貼到你的作業貼文吧。',
+'Progress code copied. Paste it into LINE, your notes or an email to yourself.':'進度代碼已複製，請貼到 LINE、記事本，或寄給自己。',
+'Copy was blocked, so the text is in the box below: select and copy it.':'無法自動複製，文字已放在下方欄位，請選取後複製。',
+'Progress restored.':'進度已還原。','That progress code could not be read.':'無法讀取這組進度代碼。','Progress cleared.':'進度已清除。',
+'Ready to learn':'可以學習','Locked: learn the skill before it first':'未解鎖：請先學會前一個技能','Rank up:':'稱號升級：','Rank up: ':'稱號升級：'};
+const STZ={lit:'已學會',open:'可學習',locked:'未解鎖'};
+const RX=[
+ [/ · ✦ Founding member/,' · ✦ 創始成員'],[/ · Founding member$/,' · 創始成員'],
+ [/^(.+) · Hidden skill$/,'$1 · 尚未揭曉的技能'],
+ [/^(.+) path$/,'$1・晉升之路'],
+ [/^CLINICAL REASONING · (\d+)$/,'臨床推理 · $1'],
+ [/^(CR\d+) · complete every module$/,'$1 · 完成所有單元即可獲得'],[/^(CR\d+) · earned$/,'$1 · 已獲得'],
+ [/^Clinical reasoning · LV(\d) of 3$/,'臨床推理技能 · LV$1／3'],[/LV(\d) of 3/g,'LV$1／3'],
+ [/^Learned · first learned in (.+)$/,'已學會 · 首次學習：$1'],[/^Ready to learn · first learned in (.+)$/,'可學習 · 首次學習：$1'],
+ [/^Locked: learn the skill before it first · first learned in (.+)$/,'未解鎖：請先學會前一個技能 · 首次學習：$1'],
+ [/^in a course coming soon$/,'將在即將推出的課程中學到'],[/^in (CR\d+ · .+)$/,'在 $1 學到'],
+ [/^Skills in (CR\d+)\s*$/,'$1 的技能'],[/ · course complete$/,' · 課程完成'],
+ [/^(\d+) badges? · learn a skill to get your first rank$/,'$1 枚徽章 · 學會一個技能，就能獲得第一個稱號'],
+ [/(\d+) badges? · (\d+) more badges? to become (.+)$/,'$1 枚徽章 · 再 $2 枚就能成為「$3」'],[/ · top tier$/,' · 已達最高階'],
+ [/^(.+) · first skill$/,'$1 · 學會第一個技能'],[/(\d+) badges?$/,'$1 枚徽章'],
+ [/^Code from the end of (.+)$/,'輸入 $1 結尾的代碼'],[/^Showing (.+)$/,'目前顯示：$1'],
+ [/^(.+), (lit|open|locked), level (\d) of 3$/,(m,a,b,c)=>`${a}，${STZ[b]}，LV${c}／3`],
+ [/^Skill learned: /,'學會技能：'],[/ · (CR\d+) complete!/,' · $1 完成！'],[/ · New rank: (.+) \((.+)\)$/,' · 新稱號：$1（$2）'],
+ [/^Logged (.+)\. It lights up once the skill before it is learned\.$/,'已記錄「$1」。學會前一個技能後就會亮起。'],
+ [/^(.+) is already learned\.$/,'「$1」已經學會了。'],[/^Badge earned · (CR\d+) complete$/,'獲得徽章 · $1 完成'],
+ [/^You've learned (\d+) new skills? since your last save\..*$/,'自上次儲存後，你又學會了 $1 個新技能。技能樹只存在這台裝置上，換手機或清除瀏覽器資料就會消失。請複製進度代碼，存到 LINE、記事本，或寄 email 給自己。'],
+ [/^My physio skill tree(?: \(([^)]*)\))?: /,(m,n)=>n?`${n}的物理治療技能樹：`:'我的物理治療技能樹：'],[/(\d+)\/(\d+) skills learned/,'已學會 $1/$2 個技能'],[/\nSkills: /,'\n技能：'],[/just starting/,'剛起步'],
+ [/\nCourses complete: /,'\n已完成課程：'],[/none yet/,'尚無'],[/ · (\d+) badges?/g,' · $1 枚徽章'],[/Sole et al\. 2019, Table 2/,'Sole 等人（2019）表 2']];
+function trText(s){if(LANG!=='zh'||!s)return s;const k=s.trim();if(EX[k])return s.replace(k,EX[k]);let o=s;for(const [re,rep] of RX)o=o.replace(re,rep);return o}
+function trNode(root){if(LANG!=='zh')return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){const p=n.parentElement;if(!p||p.closest('textarea,style,script'))continue;const v=n.nodeValue;if(!/[A-Za-z]{2,}/.test(v))continue;const t=trText(v);if(t!==v)n.nodeValue=t}
+  (root.querySelectorAll?root:document).querySelectorAll('[placeholder],[aria-label]').forEach(e=>{['placeholder','aria-label'].forEach(a=>{const v=e.getAttribute(a);if(v&&/[A-Za-z]{2,}/.test(v)){const t=trText(v);if(t!==v)e.setAttribute(a,t)}})})}
+if(LANG==='zh'){document.title='物理治療技能樹';trNode(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target.parentElement||document.body);else m.addedNodes.forEach(x=>{if(x.nodeType===1)trNode(x);else if(x.nodeType===3&&x.parentElement)trNode(x.parentElement)})}}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+
+{const bc=document.getElementById('badgeCase'),pick=e=>{const sb=e.target.closest('[data-share]');if(sb){doShare('rank',null,document.getElementById('rankShareBox'));return}const c=e.target.closest('[data-cls]');if(!c)return;viewCls=c.dataset.cls;justPicked=viewCls;drawBadges();justPicked=null;const b=document.querySelector('.pvbox');if(b&&b.getBoundingClientRect().bottom>innerHeight)b.scrollIntoView({behavior:'smooth',block:'nearest'})};
+ bc.addEventListener('click',pick);bc.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-cls]')){e.preventDefault();pick(e)}})}
+/* ---- Onboarding: name on first visit, guided tour, and a "?" help button ---- */
+function myName(){return st.n||''}
+function setTitle(){const h=document.getElementById('ttl');if(!h)return;const n=myName();
+  h.innerHTML=`<span>${esc(n?tx(`${n}'s Physio Skill Tree`,`${n}的物理治療技能樹`):tx('Physio Skill Tree','物理治療技能樹'))}</span><button type="button" class="namebtn" id="nameBtn" aria-label="${tx('Edit name','修改名字')}">✎</button>`;
+  document.getElementById('nameBtn').onclick=()=>askName(true)}
+function obModal(id,html){let m=document.getElementById(id);if(!m){m=document.createElement('div');m.id=id;m.className='obwrap';document.body.appendChild(m)}
+  m.innerHTML=`<div class="obcard" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;return m}
+function askName(edit){const m=obModal('obName',`${edit?'':`<div class="obegg">${cIcon('cr',-1,0,'rbig')}</div>`}
+  <h2 style="margin:6px 0">${edit?tx('Your name','你的名字'):tx('Welcome to your skill tree','歡迎來到你的技能樹')}</h2>
+  <p class="muted" style="margin:0 0 12px">${tx('What should we call you? It shows at the top of your tree and on your share cards. It stays on this device.','要怎麼稱呼你？名字會顯示在技能樹上方和分享圖上，只存在這台裝置。')}</p>
+  <input type="text" id="obIn" maxlength="20" autocomplete="nickname" placeholder="${tx('Name or nickname','名字或暱稱')}" value="${esc(myName())}">
+  <div class="row" style="justify-content:flex-end;margin-top:12px">${edit?'':`<button type="button" id="obSkip">${tx('Skip','略過')}</button>`}<button type="button" class="go" id="obGo">${edit?tx('Save','儲存'):tx('Start','開始')}</button></div>`);
+  const inp=document.getElementById('obIn');setTimeout(()=>inp.focus(),50);
+  const done=save=>{if(save){const n=inp.value.replace(/[<>]/g,'').trim().slice(0,20);if(n)st.n=n;else delete st.n;lsSet(KEY,JSON.stringify(st))}
+    m.hidden=true;setTitle();drawStats(calc());if(!edit){lsSet('pst-welcomed','1');setTimeout(startTour,300)}};
+  document.getElementById('obGo').onclick=()=>done(true);inp.onkeydown=e=>{if(e.key==='Enter')done(true)};
+  if(!edit)document.getElementById('obSkip').onclick=()=>done(false);else m.onclick=e=>{if(e.target===m)m.hidden=true}}
+const TOUR=()=>[
+  ['#tree',tx('This is your skill tree. Each dot is a skill, and each skill comes from one module of a Skool course.','這是你的技能樹。每個圓點是一個技能，每個技能來自 Skool 課程裡的一個單元。')],
+  ['#tree .node.open, #tree .node',tx('Tap a skill to see which module teaches it and how far it can level up. Finish the module, enter its code, and the skill lights up.','點一下技能，看看它來自哪個單元、能升到幾級。完成單元後輸入代碼，技能就會亮起來。')],
+  ['#stats',tx('Your skills, badges and rank live up here, plus sound and Save.','這裡顯示你的技能數、徽章和稱號，還有音效和儲存按鈕。')],
+  ['#badgeCase',tx('Your rank follows the branch you grow most. Tap any class to preview its path.','你的稱號會跟著你點亮最多的分支改變。點任何職業，就能預覽它的晉升之路。')],
+  ['#copyCode',tx('Progress is saved on this device only. Copy your progress code and keep it somewhere safe so you can restore it on a new phone.','進度只存在這台裝置。複製進度碼並存好，換手機時貼上就能還原。')],
+  ['#helpBtn',tx('Forget something? Tap the scroll any time to see this again.','忘記怎麼用？隨時點右下角的卷軸再看一次。')]];
+let tourI=0,tourSteps=[];
+function startTour(){const hm=document.getElementById('help');if(hm)hm.hidden=true;tourSteps=TOUR();tourI=0;
+  let w=document.getElementById('tour');if(!w){w=document.createElement('div');w.id='tour';w.innerHTML='<div class="tblock"></div><div class="thole"></div><div class="ttip" role="dialog" aria-live="polite"></div>';document.body.appendChild(w)}
+  w.hidden=false;tourShow()}
+function tourEnd(){const w=document.getElementById('tour');if(w)w.hidden=true;lsSet('pst-toured','1')}
+function tourPlace(){const w=document.getElementById('tour');if(!w||w.hidden)return;const [sel]=tourSteps[tourI],t=document.querySelector(sel);if(!t)return;
+  const r=t.getBoundingClientRect(),pad=8,h=w.querySelector('.thole'),tip=w.querySelector('.ttip');
+  Object.assign(h.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
+  const tw=Math.min(340,innerWidth-24),th=tip.offsetHeight||160;let top=r.bottom+pad+12;if(top+th>innerHeight-12)top=Math.max(12,r.top-pad-12-th);if(top+th>innerHeight-12)top=innerHeight-th-12;
+  Object.assign(tip.style,{width:tw+'px',left:Math.max(12,Math.min(innerWidth-tw-12,r.left+r.width/2-tw/2))+'px',top:top+'px'})}
+function tourShow(){const w=document.getElementById('tour'),[sel,text]=tourSteps[tourI],t=document.querySelector(sel);
+  if(!t){if(tourI<tourSteps.length-1){tourI++;return tourShow()}return tourEnd()}
+  const last=tourI===tourSteps.length-1;
+  w.querySelector('.ttip').innerHTML=`<p style="margin:0 0 12px">${esc(text)}</p><div class="row" style="justify-content:space-between;align-items:center"><span class="tdots">${tourSteps.map((_,i)=>`<i class="${i===tourI?'on':''}"></i>`).join('')}</span><span class="row" style="gap:8px">${last?'':`<button type="button" id="tSkip">${tx('Skip','略過')}</button>`}${tourI?`<button type="button" id="tBack">${tx('Back','上一步')}</button>`:''}<button type="button" class="go" id="tNext">${last?tx('Got it','知道了'):tx('Next','下一步')}</button></span></div>`;
+  document.getElementById('tNext').onclick=()=>{if(last)return tourEnd();tourI++;tourShow()};
+  const b=document.getElementById('tBack');if(b)b.onclick=()=>{tourI--;tourShow()};const sk=document.getElementById('tSkip');if(sk)sk.onclick=tourEnd;
+  t.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(tourPlace,420);tourPlace();document.getElementById('tNext').focus()}
+addEventListener('resize',tourPlace);addEventListener('scroll',()=>requestAnimationFrame(tourPlace),{passive:true});
+document.addEventListener('keydown',e=>{const w=document.getElementById('tour');if(e.key==='Escape'&&w&&!w.hidden)tourEnd()});
+const FAQ=()=>[
+  [tx('How do I unlock a skill?','怎麼解鎖技能？'),tx('Finish the module in Skool. Its last lesson gives you a code (it starts with CR1-). Tap the skill here and enter the code.','在 Skool 完成單元，最後一課會給你代碼（開頭是 CR1-）。在這裡點該技能，輸入代碼即可。')],
+  [tx('Why are some skills blurred?','為什麼有些技能是模糊的？'),tx('They belong to courses that aren\'t out yet, or they\'re still a few steps away. The more you learn, the further you can see.','那些是還沒推出的課程，或離你還有幾步遠的技能。學得越多，看得越遠。')],
+  [tx('When do the other branches open?','其他分支什麼時候開放？'),tx('The clinical reasoning branch is open now. Evidence, reflection, communication, ethics and knowledge open as new courses are released. New skills appear on your tree automatically, and your progress carries over. Watch the Skool community or Instagram @australiaphysio for new courses.','臨床推理分支已經開放。實證、反思、溝通協作、倫理和專業知識，會隨著新課程推出陸續開放。新技能會自動出現在你的技能樹上，原本的進度也會保留。新課程消息請留意 Skool 社群或 IG @australiaphysio。')],
+  [tx('How is my rank decided?','我的稱號怎麼決定？'),tx('Your class comes from the branch you grow most; your tier comes from the badges you collect by finishing courses.','職業看你點亮最多的分支；階級看你完成課程收集到的徽章數。')],
+  [tx('Changing phones?','要換手機怎麼辦？'),tx('Progress lives on this device only. Tap Save progress to copy your code, then paste it into the box on your new device and tap Restore.','進度只存在這台裝置。按「儲存進度」複製進度碼，到新裝置貼進輸入框並按「還原」。')],
+  [tx('How do I share?','怎麼分享？'),tx('When you rank up or earn a badge, tap Share. You can also share your rank from the rank card any time.','晉升或拿到徽章時按「分享」。也可以隨時在稱號卡按「分享我的稱號」。')],
+  [tx('Turn off sounds?','怎麼關掉音效？'),tx('Tap 🔊 at the top.','點上方的 🔊。')]];
+function showHelp(){let m=document.getElementById('help');if(!m){m=document.createElement('div');m.id='help';m.className='obwrap';document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m){m.hidden=true;document.getElementById('helpBtn').classList.remove('open')}})}
+  m.innerHTML=`<div class="obcard" role="dialog" aria-modal="true" aria-labelledby="helpT"><h2 id="helpT" style="margin:0 0 10px">${tx('How it works','使用說明')}</h2>
+  ${FAQ().map(([q,a])=>`<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
+  ${document.getElementById('growTpl').innerHTML}
+  <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" id="hName">${tx('Change my name','修改名字')}</button><button type="button" id="hTour">${tx('Replay the tour','重看導覽')}</button><button type="button" class="go" id="hClose">${tx('Close','關閉')}</button></div></div>`;
+  m.hidden=false;const rollUp=()=>{m.hidden=true;document.getElementById('helpBtn').classList.remove('open')};document.getElementById('hClose').onclick=rollUp;document.getElementById('hTour').onclick=()=>{document.getElementById('helpBtn').classList.remove('open');startTour()};document.getElementById('hName').onclick=()=>{rollUp();askName(true)};document.getElementById('hClose').focus()}
+{const hb=document.createElement('button');hb.type='button';hb.id='helpBtn';hb.className='helpbtn';hb.innerHTML='<svg class="scroll" viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sp"><rect x="7" y="8" width="18" height="16" rx="1"/><path class="sl" d="M20.5 11.5v9M17 11.5v6M13.5 11.5v9M10 11.5v4"/></g><g class="sr st"><rect x="12" y="7" width="4" height="18" rx="2" fill="currentColor"/><path d="M14 4.5v2.5M14 25v2.5" stroke-width="2.6"/></g><g class="sr sb"><rect x="16" y="7" width="4" height="18" rx="2" fill="currentColor"/><path d="M18 4.5v2.5M18 25v2.5" stroke-width="2.6"/></g><g class="tie"><path d="M10.5 15h11" stroke="#12141d" stroke-width="2.4"/><path d="M10.5 15h11" stroke="currentColor" stroke-width="1"/><path d="M21.5 15l3 3M21.5 15l3.5 1" stroke-width="1.4"/></g></svg>';hb.setAttribute('aria-label',tx('Help','使用說明'));hb.onclick=()=>{hb.classList.add('open');setTimeout(showHelp,380)};document.body.appendChild(hb)}
+
+document.querySelectorAll('.infobtn').forEach(b=>b.onclick=()=>{const m=document.getElementById(b.getAttribute('aria-controls')),o=!m.classList.contains('open');m.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
+
+/* ---- Installed app: offline + auto-update (only on the real site, not inside Claude) ---- */
+const APP_VERSION='2026.12.01';
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname)){
+  navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
+  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
+}
+{const pv=lsGet('pst-ver','');if(pv&&pv!==APP_VERSION){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=tx('Your skill tree has been updated!','技能樹更新了！');document.body.appendChild(t);setTimeout(()=>t.classList.add('show'),50);setTimeout(()=>t.classList.remove('show'),3600)}lsSet('pst-ver',APP_VERSION)}
+draw();
+if(lsGet('pst-welcomed','0')!=='1'&&!(st.m&&st.m.length))setTimeout(()=>askName(false),400);else if(lsGet('pst-welcomed','0')!=='1')lsSet('pst-welcomed','1');
+}
+</script>
+
+</body>
+</html>
