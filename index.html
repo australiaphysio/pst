@@ -249,6 +249,19 @@ button:hover{border-color:#555b70}
 @media (hover:hover){.rankrow:hover .egg,#stats:hover .egg{animation-duration:1.6s}.rankrow:hover .glint,#stats:hover .glint{animation-duration:1.6s}}
 @media (prefers-reduced-motion:reduce){.egg,.glint{animation:none!important}}
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:80;padding:12px 22px;border-radius:30px;background:#ffd21f;color:#0b0c10;font:700 15px "Chakra Petch","Noto Sans TC",sans-serif;box-shadow:0 8px 30px #0008;transition:transform .4s cubic-bezier(.3,1.4,.5,1)}.toast.show{transform:translate(-50%,0)}
+/* award = share card, centred on every screen */
+#award{align-items:center!important;justify-content:center!important;padding:16px!important}
+#award .mcard{background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:min(440px,94vw)!important;max-height:none!important;overflow:visible!important;border-radius:0!important;text-align:center}
+.awcard{position:relative;width:min(86vw,calc(64vh * .8),400px);aspect-ratio:4/5;margin:0 auto;border-radius:16px;overflow:hidden;box-shadow:0 24px 70px #000d,0 0 0 1px #ffffff1a;opacity:0;transform:scale(.6)}
+#award.ready .awcard{animation:cardPop .6s cubic-bezier(.3,1.5,.5,1) forwards}
+.awcard img{display:block;width:100%;height:100%;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.awload{position:absolute;inset:0;display:grid;place-items:center;background:#0b0c10}#award.ready .awload{display:none}
+.awshine{position:absolute;inset:-30%;background:linear-gradient(115deg,transparent 42%,#ffffff60 50%,transparent 58%);transform:translateX(-100%);pointer-events:none}
+#award.ready .awshine{animation:shine 1.3s ease-out .55s forwards}
+@keyframes cardPop{to{opacity:1;transform:none}}@keyframes shine{to{transform:translateX(100%)}}
+.awbtns{justify-content:center;margin-top:16px;gap:12px}.awhint{margin:12px auto 0;max-width:400px;color:#c9cdd8;font-size:14px;line-height:1.5}.awhint:empty{display:none}.awhint .sharecap{margin-top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){.awcard{opacity:1;transform:none}#award.ready .awcard,#award.ready .awshine{animation:none}}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
 .slot{display:grid;justify-items:center;text-align:center;gap:4px;padding:14px 8px;border:1px dashed var(--line);border-radius:14px;opacity:.7}
 .slot.got{opacity:1;border-style:solid;border-color:rgba(255,210,31,.45);background:rgba(255,210,31,.05)}
@@ -1032,12 +1045,37 @@ function showHelp(){let m=document.getElementById('help');if(!m){m=document.crea
 document.querySelectorAll('.infobtn').forEach(b=>b.onclick=()=>{const m=document.getElementById(b.getAttribute('aria-controls')),o=!m.classList.contains('open');m.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
 
 /* ---- Installed app: offline + auto-update (only on the real site, not inside Claude) ---- */
-const APP_VERSION='2026.12.01';
+const APP_VERSION='2026.12.01b';
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname)){
   navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
 }
 {const pv=lsGet('pst-ver','');if(pv&&pv!==APP_VERSION){const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.textContent=tx('Your skill tree has been updated!','技能樹更新了！');document.body.appendChild(t);setTimeout(()=>t.classList.add('show'),50);setTimeout(()=>t.classList.remove('show'),3600)}lsSet('pst-ver',APP_VERSION)}
+
+/* ---- Award popup = the share card itself (what you see is what you share) ---- */
+function awardOpen(kind,cid){const aw=document.getElementById('award'),T=title();
+  SFX.play(kind==='badge'?'badge':'rank');
+  const name=kind==='badge'?BADGES[cid].name:T.name,cap=shareCaption(kind,cid);
+  const crest=kind==='badge'?badgeArt(cid,true,150):cIcon(T.key,T.ti,T.br,'rbig');
+  document.getElementById('awBody').innerHTML=`<h2 id="awTitle" class="sr">${esc((kind==='badge'?tx('Badge earned: ','徽章到手：'):tx('Rank up: ','晉升：'))+name)}</h2>
+   <div class="awcard"><div class="awload">${crest}</div><img id="awImg" alt="${esc(cap)}"><i class="awshine"></i></div>
+   <p class="awhint" id="awHint" aria-live="polite"></p>
+   <div class="row awbtns"><button type="button" id="awShare" class="sharebtn">⤴ ${tx('Share','分享')}</button><button class="go" type="button" id="awOk">${tx('Nice!','太好了！')}</button></div>`;
+  aw.classList.remove('ready');aw.hidden=false;aw._cv=null;
+  makeCard(kind,cid).then(cv=>{aw._cv=cv;const im=document.getElementById('awImg');if(!im)return;im.onload=()=>aw.classList.add('ready');im.src=cv.toDataURL('image/png')}).catch(()=>aw.classList.add('ready'));
+  document.getElementById('awShare').onclick=()=>shareFrom(aw._cv,kind,cid);
+  document.getElementById('awOk').focus();
+  document.getElementById('awOk').onclick=()=>{aw.hidden=true;aw.classList.remove('ready');drawStats(calc());if(typeof pendingRemind!=='undefined'&&pendingRemind)setTimeout(showRemind,250)}}
+async function shareFrom(cv,kind,cid){if(!cv)return;const cap=shareCaption(kind,cid),hint=document.getElementById('awHint');SFX.play('share');
+  try{const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const file=new File([blob],'physio-skill-tree.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:cap});return}}catch(e){if(e&&e.name==='AbortError')return}
+  hint.innerHTML=`${matchMedia('(pointer:coarse)').matches?tx('Press and hold the card to save it, then post it to IG, Threads or LINE.','長按卡片即可儲存，再分享到 IG、Threads 或 LINE。'):tx('Right-click the card to save it, then post it anywhere.','在卡片上按右鍵另存，就能分享到任何地方。')} <button type="button" class="sharecap" id="awCap">${tx('Copy caption','複製貼文文字')}</button>`;
+  document.getElementById('awCap').onclick=()=>navigator.clipboard.writeText(cap).then(()=>{document.getElementById('awCap').textContent=tx('Caption copied ✓','已複製 ✓')},()=>{})}
+function showRankAward(){awardOpen('rank')}
+function showAward(cid){awardOpen('badge',cid)}
+/* ---- Tap any crest (rank card, header, path steps, centre of the tree) to replay its animation ---- */
+document.addEventListener('click',e=>{const sv=e.target.closest&&e.target.closest('svg');if(!sv||!sv.querySelector('.mo,.egg')||sv.closest('.cls'))return;
+  const host=sv.parentElement;host.classList.remove('motion');void host.getBoundingClientRect();host.classList.add('motion');clearTimeout(host._mt);host._mt=setTimeout(()=>host.classList.remove('motion'),3200)});
 draw();
 if(lsGet('pst-welcomed','0')!=='1'&&!(st.m&&st.m.length))setTimeout(()=>askName(false),400);else if(lsGet('pst-welcomed','0')!=='1')lsSet('pst-welcomed','1');
 }

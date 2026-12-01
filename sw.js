@@ -1,6 +1,6 @@
 // Physio Skill Tree service worker: always tries the network first, so students get updates as soon as they open the app,
 // and falls back to the saved copy when they are offline.
-const CACHE='pst-2026.12.01';
+const CACHE='pst-2026.12.01b';
 const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
