@@ -288,6 +288,21 @@ button:hover{border-color:#555b70}
 #pathModal .pvh{font-size:22px;margin:0 0 6px}#pathModal .pvdesc{text-align:left}
 #pathModal .ladder.rl li small{display:block}
 @media (prefers-reduced-motion:reduce){#pathModal,#pathModal .pathcard{transition:none}}
+/* header: title | stats | tools, tools = compact pill group */
+header.band{display:grid!important;grid-template-columns:auto 1fr auto;grid-template-areas:"title stats tools";align-items:end;gap:14px 32px}
+header.band>div:first-child{grid-area:title}#stats{grid-area:stats;justify-self:start}#tools{grid-area:tools}
+.tools{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.tools button{min-height:0!important}
+.seg{display:inline-flex;padding:3px;border:1px solid var(--line,#2a2d38);border-radius:999px;background:#0e1018}
+.seg button{border:none!important;background:transparent;color:var(--dim,#8a8fa3);padding:6px 12px;border-radius:999px;font:700 13px "Chakra Petch","Noto Sans TC",sans-serif;box-shadow:none}
+.seg button[aria-pressed="true"]{background:#2a2d38;color:#eef0f6}
+.ib{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line,#2a2d38)!important;background:#0e1018;color:#eef0f6}
+.ib[aria-pressed="false"]{color:var(--dim,#8a8fa3)}
+.save2{position:relative;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--accent,#ffd21f)!important;background:transparent;color:var(--accent,#ffd21f);font:700 14px "Chakra Petch","Noto Sans TC",sans-serif;white-space:nowrap}
+.save2:hover{background:#ffd21f1a}
+.save2 .dot{top:-3px;right:-3px}
+@media (max-width:899px){header.band{grid-template-columns:1fr auto;grid-template-areas:"title title" "stats tools";align-items:center}#stats{width:auto!important}}
+@media (max-width:560px){header.band{grid-template-columns:1fr;grid-template-areas:"title" "stats" "tools"}.tools{justify-content:flex-start}#stats{gap:12px 22px!important}}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
 .slot{display:grid;justify-items:center;text-align:center;gap:4px;padding:14px 8px;border:1px dashed var(--line);border-radius:14px;opacity:.7}
 .slot.got{opacity:1;border-style:solid;border-color:rgba(255,210,31,.45);background:rgba(255,210,31,.05)}
@@ -357,6 +372,7 @@ html.installed .a2hs{display:none!important}
     <h1 id="ttl">Physio Skill Tree</h1>
     <p class="tagline">Finish a module · Enter its code · Light up a skill</p>
   </div>
+  <div class="tools" id="tools"></div>
   <div class="stats" id="stats"></div>
 </header>
 
@@ -717,10 +733,11 @@ function drawBadges(){
    <div class="slots">${slots}</div>`}
 function drawStats(k){
   const n=badgeCount(),T=title(k);
-  document.getElementById('stats').innerHTML=`<div class="stat"><b>${COMP.filter(s=>k.state[s.id]==='lit').length}/${COMP.length}</b><span>skills learned</span></div><div class="stat"><b>${n}</b><span>badge${n===1?'':'s'}</span></div><div class="stat"><b style="color:${T.c};display:flex;align-items:center;gap:8px"><span class="${st.f?'og':''}" style="display:flex">${cIcon(T.key,T.ti,T.br,'rhead')}</span>${esc(T.name)}</b><span>${T.cls?esc(T.cls)+' · '+esc(T.tier):'your rank'}</span></div><button type="button" class="langbtn" id="langBtn" aria-label="${LANG==='zh'?'Switch to English':'切換成中文'}">${LANG==='zh'?'EN':'中文'}</button><button type="button" class="langbtn" id="sndBtn" aria-pressed="${SFX.on}" aria-label="${SFX.on?'Mute sounds':'Turn sounds on'}">${SFX.on?'🔊':'🔇'}</button><button type="button" class="savebtn" id="saveTop">Save progress${unsaved()>0&&lsGet(NKEY,'0')==='1'?'<i class="dot" aria-label="unsaved progress"></i>':''}</button>`;
+  document.getElementById('stats').innerHTML=`<div class="stat"><b>${COMP.filter(s=>k.state[s.id]==='lit').length}/${COMP.length}</b><span>skills learned</span></div><div class="stat"><b>${n}</b><span>badge${n===1?'':'s'}</span></div><div class="stat"><b style="color:${T.c};display:flex;align-items:center;gap:8px"><span class="${st.f?'og':''}" style="display:flex">${cIcon(T.key,T.ti,T.br,'rhead')}</span>${esc(T.name)}</b><span>${T.cls?esc(T.cls)+' · '+esc(T.tier):'your rank'}</span></div>`;
   setTitle();
+  document.getElementById('tools').innerHTML=`<div class="seg" role="group" aria-label="${tx('Language','語言')}"><button type="button" data-lang="zh" aria-pressed="${LANG==='zh'}">中</button><button type="button" data-lang="en" aria-pressed="${LANG!=='zh'}">EN</button></div><button type="button" class="ib" id="sndBtn" aria-pressed="${SFX.on}" aria-label="${SFX.on?'Mute sounds':'Turn sounds on'}" title="${SFX.on?'Mute sounds':'Turn sounds on'}">${SFX.on?'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>':'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>'}</button><button type="button" class="save2" id="saveTop"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span>Save progress</span>${unsaved()>0&&lsGet(NKEY,'0')==='1'?'<i class="dot" aria-label="unsaved progress"></i>':''}</button>`;
+  document.querySelectorAll('#tools [data-lang]').forEach(b=>b.onclick=()=>{if(b.dataset.lang===LANG)return;try{localStorage.setItem('pst-lang',b.dataset.lang)}catch(e){}location.reload()});
   document.getElementById('sndBtn').onclick=()=>{SFX.toggle();drawStats(calc())};
-  document.getElementById('langBtn').onclick=()=>{try{localStorage.setItem('pst-lang',LANG==='zh'?'en':'zh')}catch(e){}location.reload()};
   document.getElementById('saveTop').onclick=()=>{copy(progCode(),'Progress code copied. Paste it into LINE, your notes or an email to yourself.');markSaved();const sm=document.getElementById('shareMsg');sm.scrollIntoView({behavior:'smooth',block:'center'})};
   drawBadges();
 }
@@ -1033,7 +1050,8 @@ function askName(edit){const m=obModal('obName',`${edit?'':`<div class="obegg">$
 const TOUR=()=>[
   ['#tree',tx('This is your skill tree. Each dot is a skill, and each skill comes from one module of a Skool course.','這是你的技能樹。每個圓點是一個技能，每個技能來自 Skool 課程裡的一個單元。')],
   ['#tree .node.open, #tree .node',tx('Tap a skill to see which module teaches it and how far it can level up. Finish the module, enter its code, and the skill lights up.','點一下技能，看看它來自哪個單元、能升到幾級。完成單元後輸入代碼，技能就會亮起來。')],
-  ['#stats',tx('Your skills, badges and rank live up here, plus sound and Save.','這裡顯示你的技能數、徽章和稱號，還有音效和儲存按鈕。')],
+  ['#stats',tx('Your skills, badges and rank live up here.','這裡顯示你學會的技能數、徽章和目前的稱號。')],
+  ['#tools',tx('Switch language, turn sound on or off, and save your progress here.','在這裡切換語言、開關音效，還有儲存你的進度。')],
   ['#badgeCase',tx('Your rank follows the branch you grow most. Tap any class to preview its path.','你的稱號會跟著你點亮最多的分支改變。點任何職業，就能預覽它的晉升之路。')],
   ['#copyCode',tx('Progress is saved on this device only. Copy your progress code and keep it somewhere safe so you can restore it on a new phone.','進度只存在這台裝置。複製進度碼並存好，換手機時貼上就能還原。')],
   ['#helpBtn',tx('Forget something? Tap the scroll any time to see this again.','忘記怎麼用？隨時點右下角的卷軸再看一次。')]];
@@ -1075,7 +1093,7 @@ function showHelp(){let m=document.getElementById('help');if(!m){m=document.crea
 document.querySelectorAll('.infobtn').forEach(b=>b.onclick=()=>{const m=document.getElementById(b.getAttribute('aria-controls')),o=!m.classList.contains('open');m.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
 
 /* ---- Installed app: offline + auto-update (only on the real site, not inside Claude) ---- */
-const APP_VERSION='2026.12.01f';
+const APP_VERSION='2026.12.01g';
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname)){
   navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()});
